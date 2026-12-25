@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to **Band11Face** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.2.0] - 2026-12-26
+
+### Added
+- **Home dashboard** as the default landing tab with a midnight-navy hero card, live Band status, battery progress bar, model/firmware badges, and contextual CTA.
+- **Direct `.bin` / `.face` installer card** on Home with header inspection (ID, size, short MD5), live transfer progress, and one-tap install.
+- **2×2 Quick Actions grid** (`Create`, `Import .bin`, `My Designs`, `My Band`).
+- **Saved Designs carousel** on Home with one-tap **Edit** (opens directly in the studio editor) and **Install**.
+- **Featured presets strip** and compact **Overview & Tips** section.
+- Shared editor state in `BandViewModel` (`editorDesign`, `editorPhoto`) for seamless Home-to-Editor navigation.
+
+## [1.1.0] - 2026-12-26
+
+### Added
+- **Full seconds support across all 4 clock layouts**:
+  - Horizontal (`HH:MM:SS`): **Compact** (`10:09₄₂`) and **Inline** (`10:09:42`) styles with automatic width fitting for `212 px`.
+  - Stacked: 3-row (`HH / MM / SS`) layout.
+  - Analog & Hybrid: ticking (`1000 ms`) or smooth (`30 ms`) second hand (`src = "1811"`).
+  - Dedicated customizable **seconds color** with backward-compatible JSON decoding for previously saved designs.
+- Commercial UI component suite (`AppChrome.swift`): realistic metallic capsule bezel preview, live rendered preset thumbnails, visual 2×2 metric slot picker, status pills, toast banners, empty states, and native haptic feedback (iOS 16+).
+- Pinned frosted bottom action bar in the editor (`Save`, `Export .bin`, `Install on Band`).
+- **Open-Source Licenses & Legal Notices** sheet in Settings.
+- Dynamic version display read from `Bundle.main`.
+
+## [1.0.0] - 2026-12-25
+
+### Added
+- Custom `1024×1024` RGB App Icon (no alpha channel) and `AccentColor` asset catalog.
+- Apple Privacy Manifest (`App/PrivacyInfo.xcprivacy`) declaring zero tracking and zero collected data.
+- Multi-screen **Always-On Display (OLED)** compilation (`"norm"` + `"night"`) in `WatchfaceContainerBuilder`.
+- Analog and Hybrid watchface layouts with rotating hour/minute/second `.hand` widgets (`0x30`) and blinking separator `.animation` records (`kind = 4`).
+- 10 health, activity, system, and weather metrics (Steps, Heart Rate, Battery, Calories, SpO2, Stress, Sleep Score, Standing, Temperature, Weather `3031`) with Number, Ring, and Bar display styles.
+- Original CoreGraphics vector icon set (metrics, status icons, and 10 Xiaomi weather condition icons).
+- Background modes: solid, gradient (vertical/diagonal/radial), and photo with zoom, vertical offset, Gaussian blur, and dim overlay.
+- Local non-sensitive design library (`DesignLibraryStore`) with metadata-stripped `212×520` JPEGs excluded from iCloud backup.
+- 3-page onboarding flow and tabbed navigation (`Create`, `My Band`, `Settings`).
+
+### Security
+- Upgraded Keychain accessibility to `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
+- Removed device serial number from the copyable diagnostic report.
+- Cleaned up stale exported `band11_*.bin` temporary files on app launch.
+- Switched `UIRequiredDeviceCapabilities` to `arm64`.
+
+## [0.3.0] - 2026-12-25
+
+### Added
+- Native pure-Swift watchface compiler in `BandKit` (`RLE4Encoder`, `WatchfaceContainerBuilder`, `WatchfaceDesign`) matching the Xiaomi `5A A5 34 12` container (`0x16 = 1`, 160-byte screen header, BGRA RLE4 `0x5AA521E0`).
+- CoreGraphics `scale = 1.0` renderer and SwiftUI watchface editor (`212×520`, capsule `R = 106 px`) — **verified on real Xiaomi Smart Band 11 (`M2616B1`, FW `4.200.086`)**.
+- Dynamic L1 patience during MASS uploads respecting negotiated `sendTimeoutMs` (10–15 s).
+
+### Fixed
+- Suppressed spurious disconnect log during intentional reconnection to the same peripheral UUID.
+
+## [0.2.0] - 2026-12-25
+
+### Added
+- Watchface file parser (`5A A5 34 12`), MD5/CRC-32 IEEE checksums, and MASS framing (`data_type = 16` only, zero firmware/OTA).
+- Watchface list, activate, remove, and upload with resume support and live progress — **verified on real Xiaomi Smart Band 11 (`M2616B1`, FW `4.200.086`)**.
+
+## [0.1.0] - 2026-12-25
+
+### Added
+- CoreBluetooth V2 BLE discovery (including system-connected `FE95` peripherals), GATT inspection (`0050`, `005E`, `005F`).
+- Keychain-only 16-byte Auth Key storage (no custom access group, works with free Apple ID sideloading).
+- SAR Layer 1 framing, AES-128-CTR / AES-128-CCM / HMAC-SHA256 session crypto, mutual authentication, device info & battery reading — **verified on real Xiaomi Smart Band 11**.

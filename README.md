@@ -1,39 +1,203 @@
-# Band11Face v1.2.0
+<div align="center">
+  <img src="App/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="Band11Face App Icon" width="120" height="120" />
 
-Studio iOS personale (SwiftUI, CoreBluetooth, Keychain, CoreGraphics) per progettare, salvare e installare quadranti su **Xiaomi Smart Band 11** (`212×520`, capsule `R = 106 px`) — **100% locale, zero server esterni, zero analytics, zero pubblicità**.
+  <h1>Band11Face</h1>
 
-## Funzionalità principali
-- **Dashboard Home iniziale**:
-  - Card hero con stato live del Band, batteria, modello/firmware, miniatura del quadrante e azione rapida contestuale.
-  - Azioni rapide 2×2 (`Crea quadrante`, `Importa .bin`, `I miei design`, `Il mio Band`).
-  - Sezione dedicata per caricare e installare direttamente file `.bin` / `.face` già esistenti con avanzamento live.
-  - Carosello dei design salvati (Modifica / Installa in un tocco), modelli in evidenza, statistiche e consigli d'uso.
-- **Editor professionale (`212×520` esatto)**:
-  - Anteprima live con cornice metallica capsule, toggle **Normale / Always-On**, guida bordi opzionale e barra azioni inferiore fissa (`.ultraThinMaterial`).
-  - **6 modelli rapidi con miniatura live**: Ocean Digital, Minimal OLED, Fitness Pro, Classic Analog, Meteo & Salute, Photo Clean.
-  - **Sfondo**: colore solido, gradiente (verticale, diagonale, radiale), oppure foto dalla libreria (`PhotosPicker`) con zoom, spostamento verticale, sfocatura e oscuramento.
-  - **Orologio e Secondi completi**: digitale in riga (`HH:MM` / `HH:MM:SS` compatti o estesi con auto-adattamento), impilato (`HH / MM` o `HH / MM / SS`), **analogico** (quadrante + lancette ore/minuti/secondi `.hand` `0x30`), o **ibrido**; secondi con **colore dedicato** e scelta tra **scatti (1s)** o **movimento fluido** (`30 ms`); 5 font × 5 spessori, 12h/24h con AM/PM, separatore personalizzabile anche lampeggiante (`.animation`), colore minuti separato, ombra per leggibilità.
-  - **Data & testo**: 6 formati (incluso nome giorno, mese e anno), italiano e inglese, etichetta personalizzata.
-  - **4 slot widget personalizzabili** (griglia 2×2, centrato o compatto): Passi, Battito cardiaco, Batteria, Calorie, SpO2, Stress, Sonno, Ore in piedi, Temperatura e Meteo (`3031`), visualizzabili come numero con icona, **anello di progresso** o **barra di progresso**.
-  - **Always-On Display (OLED)**: doppia schermata nativa (`"norm"` + `"night"`) su sfondo nero puro con luminosità regolabile.
-  - **Icone di stato**: avviso Bluetooth scollegato (`2041`), Non Disturbare (`1841`), blocco schermo (`3041`).
-  - **Libreria locale design**: salva, riapri o elimina i tuoi template (foto ridotte a `212×520` JPEG senza EXIF/GPS, escluse da backup iCloud).
-  - **Esportazione `.bin`** locale tramite `ShareLink` e importazione di file `.bin`/`.face` esterni.
-- **Gestione Band 11 verificata su hardware reale (`M2616B1`, firmware `4.200.086`)**:
-  - Fase 1 (connessione BLE V2 `FE95`/`005E`/`005F`, autenticazione mutua, batteria), Fase 2 (installazione MASS `data_type = 16` con resume e attivazione automatica) e Fase 3 (editor + compilatore `5A A5 34 12`) **confermate sul dispositivo reale**.
-- **Design & Privacy pronti per App Store**:
-  - Icona app dedicata `1024×1024` RGB (senza canale alpha), `PrivacyInfo.xcprivacy` (zero tracking, zero dati raccolti), `LSApplicationCategoryType`, `arm64`, onboarding guidato a 3 schermate e UI a schede (`Crea`, `Il mio Band`, `Impostazioni`).
+  <p>
+    <strong>An open-source, 100% offline iOS studio to design, compile, and install custom watchfaces on Xiaomi Smart Band 11.</strong>
+  </p>
 
-## Garanzie di sicurezza
-- **Auth Key solo nel Keychain iOS** (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, nessun `kSecAttrAccessGroup` personalizzato). Mai in codice, `UserDefaults`, log, report o git.
-- **Nessun comando firmware/OTA**: `MassDataType` contiene intenzionalmente solo `watchface = 16`.
-- **Report diagnostico sanitizzato**: non include mai Auth Key né seriale del dispositivo.
-- **Esportazione/crittografia (App Store)**: usa solo API di crittografia standard Apple per il canale Bluetooth locale con il wearable personale.
+  <p>
+    <a href="https://github.com/energyct/Band11Face/actions/workflows/build-ios.yml">
+      <img src="https://github.com/energyct/Band11Face/actions/workflows/build-ios.yml/badge.svg" alt="Build iOS" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License: AGPL-3.0" />
+    </a>
+    <img src="https://img.shields.io/badge/iOS-16.0%2B-000000.svg?logo=apple" alt="iOS 16.0+" />
+    <img src="https://img.shields.io/badge/Swift-5.9-F05138.svg?logo=swift&logoColor=white" alt="Swift 5.9" />
+    <img src="https://img.shields.io/badge/privacy-100%25%20offline-10B981.svg" alt="100% Offline" />
+  </p>
 
-## Riferimenti open source (clean-room)
-- Gadgetbridge (`codeberg.org/Freeyourgadget/Gadgetbridge`, AGPL-3.0-or-later)
-- Facet (`github.com/Aem2512/Facet`, GPL-3.0 / `link` AGPL-3.0-or-later)
-- AstroBox-NG (`github.com/AstralSightStudios/AstroBox-NG`, AGPL-3.0 con clausola di attribuzione)
-- vela-band-facekit (`github.com/aadct/vela-band-facekit`, MIT)
+  <p>
+    No third-party servers &bull; No cloud accounts &bull; No analytics &bull; No ads &bull; No firmware/OTA code
+  </p>
+</div>
 
-Nessun codice o grafica di app chiuse è stato decompilato o copiato.
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Hardware & Compatibility](#hardware--compatibility)
+- [Installation](#installation)
+- [Getting Started & Auth Key](#getting-started--auth-key)
+- [Architecture & Protocol Stack](#architecture--protocol-stack)
+- [Privacy & Security](#privacy--security)
+- [Building & Running Tests](#building--running-tests)
+- [Contributing](#contributing)
+- [Acknowledgments](#acknowledgments)
+- [License & Disclaimer](#license--disclaimer)
+
+---
+
+## Features
+
+- **Home Dashboard**
+  - Live Band status hero card with battery progress bar, model/firmware badges, capsule watch preview, and contextual action button.
+  - 2×2 quick actions grid (*Create*, *Import `.bin`*, *My Designs*, *My Band*).
+  - **Direct `.bin` / `.face` installer** right on Home — inspect header metadata (ID, size, short MD5) and install with live upload progress.
+  - Horizontal carousel of your saved designs with one-tap **Edit** and **Install**, plus curated presets and overview stats.
+- **Native Watchface Studio (`212×520`, capsule `R = 106 px`)**
+  - Pixel-exact CoreGraphics preview framed in a metallic Band bezel, with toggleable **Normal / Always-On** preview and safe-area capsule guides.
+  - **6 ready-to-use presets**: *Ocean Digital*, *Minimal OLED*, *Fitness Pro*, *Classic Analog*, *Meteo & Salute*, and *Photo Clean*.
+  - **Backgrounds**: solid color, gradient (vertical, diagonal, radial), or custom photo (`PhotosPicker`) with zoom, vertical offset, Gaussian blur, and dimming.
+  - **4 Clock Layouts & Full Seconds Support**:
+    - *Horizontal* (`HH:MM` or `HH:MM:SS` in **Compact** or **Inline** style with automatic width fitting for `212 px`)
+    - *Stacked* (`HH / MM` or 3-row `HH / MM / SS`)
+    - *Analog* (dial + rotating hour/minute/second `.hand` widgets `0x30`)
+    - *Hybrid* (analog dial + compact digital clock)
+    - Dedicated seconds color, **ticking (1s)** or **smooth (`30 ms`)** second hand, 5 font styles × 5 weights, 12h/24h with AM/PM, optional blinking separator, independent minute color, and subtle text shadow.
+  - **Date & Custom Label**: 6 formats (including weekday, month name, and year) in English and Italian, plus optional custom text label.
+  - **4 Complication Slots** (*2×2 Grid*, *Centered*, or *Compact* layout): Steps, Heart Rate, Battery, Calories, SpO2, Stress, Sleep Score, Standing, Temperature, and Weather (`3031`) rendered as **Number + Icon**, **Progress Ring**, or **Progress Bar**.
+  - **Always-On Display (OLED)**: dual-screen native compilation (`"norm"` + `"night"`) on pure black with adjustable brightness (seconds automatically hidden on AOD to preserve battery).
+  - **Status Icons**: disconnected Bluetooth (`2041`), Do Not Disturb (`1841`), and Lock (`3041`).
+- **On-Device Design Library & File Export**
+  - Save, reload, and manage designs locally (photos resized to `212×520` JPEG with EXIF/GPS stripped and excluded from iCloud backup).
+  - Export compiled `.bin` files via `ShareLink` or import external `.bin` / `.face` watchfaces.
+- **BLE Device Management**
+  - Discovers `FE95` bands even when already system-connected to iOS.
+  - Mutual BLE V2 authentication, encrypted model/firmware/battery readout, watchface list, activate, remove, and resumable MASS upload (`data_type = 16`).
+
+---
+
+## Hardware & Compatibility
+
+| Component | Details |
+| :--- | :--- |
+| **Verified Watch** | Xiaomi Smart Band 11 (`M2616B1`, firmware `4.200.086`) |
+| **Display Geometry** | `212 × 520 px`, capsule corner radius `R = 106 px` (OLED) |
+| **Watchface Container** | Native Xiaomi `5A A5 34 12` (`0x16 = 1`, 160-byte screen header, BGRA RLE4 `0x5AA521E0`) |
+| **iOS Requirement** | iOS `16.0+` (no jailbreak required) |
+| **Dependencies** | Apple SDK frameworks only — zero external Swift packages |
+
+> **Verified end-to-end on real hardware**: BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Band11Face.
+
+---
+
+## Installation
+
+### Option A — Install Prebuilt `.ipa` (No Mac Required)
+
+1. Download the latest **`Band11Face-*-unsigned.ipa`** from [**Releases**](https://github.com/energyct/Band11Face/releases) (or download `Band11Face-unsigned-ipa` from the latest green [**GitHub Actions**](https://github.com/energyct/Band11Face/actions/workflows/build-ios.yml) run).
+2. Sideload the `.ipa` onto your iPhone using a standard sideloading tool:
+   - [Sideloadly](https://sideloadly.io/) (Windows / macOS)
+   - [SideStore](https://sidestore.io/) or [AltStore](https://altstore.io/)
+3. On your iPhone, trust the developer certificate under **Settings → General → VPN & Device Management**.
+4. *(Free Apple ID note: sideloaded apps need to be refreshed every 7 days; your Auth Key in the iOS Keychain is preserved as long as you keep the same bundle ID.)*
+
+### Option B — Build from Source (macOS + Xcode)
+
+Requires Xcode 15+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```bash
+git clone https://github.com/energyct/Band11Face.git
+cd Band11Face
+xcodegen generate
+open Band11Face.xcodeproj
+```
+
+Select your signing team in Xcode, choose your iPhone, and run (`Cmd + R`).
+
+---
+
+## Getting Started & Auth Key
+
+1. **Retrieve your Xiaomi BLE Auth Key** (16 bytes / 32 hex characters).
+   - Band11Face **never asks for your Xiaomi password** and never connects to Xiaomi servers.
+   - Use standard open-source community tools/guides such as [Gadgetbridge's Xiaomi pairing documentation](https://gadgetbridge.org/basics/pairing/xiaomi-auth-key/) or [huami-token](https://codeberg.org/argrento/huami-token) locally to obtain your own key.
+2. Open **Band11Face → Settings → Auth Key** and paste the 32-character hex key (with or without `0x`). It is stored strictly in your iPhone's hardware-backed Keychain.
+3. **Force-close the official Mi Fitness app** (swipe up from the app switcher) — iOS does not allow two apps to share the Band's BLE session simultaneously.
+4. Go to **My Band → Search for Band → Connect & Authenticate**.
+5. Create a watchface in **Create** or import a `.bin` / `.face` file directly from **Home**, then tap **Install on Band**.
+
+---
+
+## Architecture & Protocol Stack
+
+```text
+Band11Face/
+├── BandKit/                        # Standalone pure-Swift package (macOS-testable)
+│   ├── Sources/BandKit/
+│   │   ├── Compiler/               # RLE4Encoder, WatchfaceContainerBuilder, WatchfaceDesign
+│   │   ├── Crypto/                 # AES-128-CTR, AES-128-CCM, HMAC-SHA256, CRC16-ARC, MD5, CRC32
+│   │   ├── Protocol/               # L1 SAR framing, L2 packets, Protobuf wire, MASS framing
+│   │   ├── Session/                # BLETransport protocol & XiaomiSession (+ Watchface)
+│   │   └── Watchface/              # 5A A5 34 12 header parser & validator
+│   └── Tests/BandKitTests/         # Unit tests for crypto, framing, session, MASS & compiler
+├── App/                            # iOS 16+ SwiftUI app
+│   ├── Assets.xcassets/            # 1024×1024 RGB AppIcon & AccentColor
+│   ├── Bluetooth/                  # CoreBluetoothManager (FE95 / 0050 / 005E / 005F)
+│   ├── Compiler/                   # CoreGraphics renderer, vector icons & part painters
+│   ├── Security/                   # KeychainStore (WhenUnlockedThisDeviceOnly)
+│   ├── Storage/                    # DesignLibraryStore (metadata-stripped local templates)
+│   ├── ViewModels/                 # BandViewModel (shared state & sanitized diagnostics)
+│   ├── Views/                      # Home, Studio Editor, Band Dashboard, Settings, Onboarding
+│   ├── Info.plist
+│   └── PrivacyInfo.xcprivacy       # Apple Privacy Manifest (zero tracking / zero data collected)
+└── .github/workflows/              # CI build, tests & automated tagged releases
+```
+
+**BLE Transport & Upload Pipeline:**
+`CoreBluetooth (FE95: 005E RX / 005F TX / 0050 probe)` → `SAR Layer 1 (ACK/NAK/windowing)` → `Layer 2 (AES-128-CTR encrypted PB)` → `PREPARE_INSTALL_WATCH_FACE (4,4)` → `MASS PREPARE (22,0, data_type = 16)` → `Chunked MASS upload with resume` → `REPORT_INSTALL_RESULT (4,5)` → `Auto-activate`.
+
+---
+
+## Privacy & Security
+
+| Guarantee | Implementation |
+| :--- | :--- |
+| **Auth Key protection** | iOS Keychain with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` (no custom `kSecAttrAccessGroup`, never backed up) |
+| **No local sensitive storage** | Zero `UserDefaults` usage; serial numbers omitted from diagnostic reports; Auth Key draft cleared on leave |
+| **No firmware / OTA access** | `MassDataType` intentionally exposes **only** `watchface = 16` |
+| **Zero network / tracking** | No third-party SDKs, no analytics, no ads, verified in [`App/PrivacyInfo.xcprivacy`](App/PrivacyInfo.xcprivacy) |
+| **Clean saved photos** | Resized to `212×520` JPEG with EXIF/GPS metadata stripped, excluded from iCloud backup |
+
+See [`SECURITY.md`](SECURITY.md) for vulnerability reporting guidelines.
+
+---
+
+## Building & Running Tests
+
+Run the full `BandKit` unit test suite on macOS (or Linux with Swift 5.9+):
+
+```bash
+swift test --package-path BandKit
+```
+
+Test coverage includes AES/HMAC/CRC/MD5 known vectors, L1/L2 framing, Protobuf encoding/decoding, full mock-Band authentication and MASS upload (with windowing & failure handling), RLE4 roundtrips, multi-screen AOD containers, analog `.hand` (`0x30`) and `.animation` records, all 34 verified data source codes, and preset JSON compatibility.
+
+---
+
+## Contributing
+
+Contributions are welcome! Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and our [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) before submitting a pull request. See [`CHANGELOG.md`](CHANGELOG.md) for release history.
+
+---
+
+## Acknowledgments
+
+Band11Face is an independent clean-room implementation. No code or graphical assets were decompiled or copied from proprietary applications. Protocol and container documentation were studied from the following open-source projects:
+
+- [**Gadgetbridge**](https://codeberg.org/Freeyourgadget/Gadgetbridge) — AGPL-3.0-or-later
+- [**Aem2512/Facet**](https://github.com/Aem2512/Facet) — GPL-3.0 / `link` AGPL-3.0-or-later
+- [**AstroBox-NG**](https://github.com/AstralSightStudios/AstroBox-NG) — AGPL-3.0 (with attribution)
+- [**vela-band-facekit**](https://github.com/aadct/vela-band-facekit) — MIT
+
+---
+
+## License & Disclaimer
+
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [`LICENSE`](LICENSE) for the full text.
+
+*Band11Face is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Xiaomi Inc. All product names, logos, and brands are property of their respective owners and are used strictly for compatibility identification.*

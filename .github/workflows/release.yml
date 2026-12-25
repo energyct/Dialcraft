@@ -1,0 +1,87 @@
+name: Release iOS IPA
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.2.0)"
+        required: true
+        default: "v1.2.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify AppIcon is 1024x1024 RGB without alpha
+        run: |
+          sips -g pixelWidth -g pixelHeight -g hasAlpha App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          test "$(sips -g pixelWidth App/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/pixelWidth/ {print $2}')" = "1024"
+          test "$(sips -g pixelHeight App/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/pixelHeight/ {print $2}')" = "1024"
+          test "$(sips -g hasAlpha App/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/hasAlpha/ {print $2}')" = "no"
+
+      - name: Run BandKit unit tests
+        run: swift test --package-path BandKit
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: >-
+          xcodebuild
+          -project Band11Face.xcodeproj
+          -scheme Band11Face
+          -configuration Release
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath build/DerivedData
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGN_IDENTITY=""
+          build
+
+      - name: Package IPA and SHA-256 checksum
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          IPA_NAME="Band11Face-${TAG}-unsigned.ipa"
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Band11Face.app build/Payload/
+          cd build
+          zip -qry "${IPA_NAME}" Payload
+          shasum -a 256 "${IPA_NAME}" > "${IPA_NAME}.sha256"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          IPA_PATH="build/Band11Face-${TAG}-unsigned.ipa"
+          SHA_PATH="${IPA_PATH}.sha256"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${IPA_PATH}" "${SHA_PATH}" --clobber
+          else
+            gh release create "${TAG}" "${IPA_PATH}" "${SHA_PATH}" \
+              --title "Band11Face ${TAG}" \
+              --generate-notes
+          fi

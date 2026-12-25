@@ -1,0 +1,16 @@
+name: Feature Request
+description: Suggest a new watchface widget, layout option, or improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature summary
+      description: What would you like Band11Face to do?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Use case & open-source references (optional)
+      description: If this requires a new watchface widget or BLE command, please link verified open-source references (e.g., Gadgetbridge, Facet, AstroBox-NG).
