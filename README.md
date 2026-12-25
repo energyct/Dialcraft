@@ -1,12 +1,13 @@
-# Band11Face v1.0.0
+# Band11Face v1.1.0
 
 Studio iOS personale (SwiftUI, CoreBluetooth, Keychain, CoreGraphics) per progettare, salvare e installare quadranti su **Xiaomi Smart Band 11** (`212×520`, capsule `R = 106 px`) — **100% locale, zero server esterni, zero analytics, zero pubblicità**.
 
 ## Funzionalità principali
-- **Editor completo (`212×520` esatto)**:
-  - **6 modelli pronti all'uso**: Ocean Digital, Minimal OLED, Fitness Pro, Classic Analog, Meteo & Salute, Photo Clean.
+- **Editor professionale (`212×520` esatto)**:
+  - Anteprima live con cornice metallica capsule, toggle **Normale / Always-On**, guida bordi opzionale e barra azioni inferiore fissa (`.ultraThinMaterial`).
+  - **6 modelli rapidi con miniatura live**: Ocean Digital, Minimal OLED, Fitness Pro, Classic Analog, Meteo & Salute, Photo Clean.
   - **Sfondo**: colore solido, gradiente (verticale, diagonale, radiale), oppure foto dalla libreria (`PhotosPicker`) con zoom, spostamento verticale, sfocatura e oscuramento.
-  - **Orologio**: digitale in riga, impilato, **analogico** (quadrante + lancette ore/minuti/secondi `.hand` `0x30`), o **ibrido**; 5 stili di font × 5 spessori, 12h/24h con AM/PM, secondi opzionali, separatore personalizzabile anche lampeggiante (`.animation`), colore separato per i minuti, ombra opzionale per leggibilità.
+  - **Orologio e Secondi completi**: digitale in riga (`HH:MM` / `HH:MM:SS` compatti o estesi con auto-adattamento), impilato (`HH / MM` o `HH / MM / SS`), **analogico** (quadrante + lancette ore/minuti/secondi `.hand` `0x30`), o **ibrido**; secondi con **colore dedicato** e scelta tra **scatti (1s)** o **movimento fluido** (`30 ms`); 5 font × 5 spessori, 12h/24h con AM/PM, separatore personalizzabile anche lampeggiante (`.animation`), colore minuti separato, ombra per leggibilità.
   - **Data & testo**: 6 formati (incluso nome giorno, mese e anno), italiano e inglese, etichetta personalizzata.
   - **4 slot widget personalizzabili** (griglia 2×2, centrato o compatto): Passi, Battito cardiaco, Batteria, Calorie, SpO2, Stress, Sonno, Ore in piedi, Temperatura e Meteo (`3031`), visualizzabili come numero con icona, **anello di progresso** o **barra di progresso**.
   - **Always-On Display (OLED)**: doppia schermata nativa (`"norm"` + `"night"`) su sfondo nero puro con luminosità regolabile.

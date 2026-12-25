@@ -161,7 +161,14 @@ enum WatchfacePartRenderers {
         let hrColor = uiColor(isAOD ? design.timeColor.dimmed(by: colorScale) : design.timeColor)
         let minRGB = design.minuteColor ?? design.timeColor
         let minColor = uiColor(isAOD ? minRGB.dimmed(by: colorScale) : minRGB)
-        let metrics = measureDigits(style: design.fontStyle, weight: design.fontWeight, size: design.timeSize)
+        let secColor = uiColor(isAOD ? design.effectiveSecondsColor.dimmed(by: colorScale) : design.effectiveSecondsColor)
+        let sepChar = design.timeSeparator.rawValue
+        let includeSec = design.showSeconds && !isAOD && design.timeLayout == .horizontal
+        let inlineSec = includeSec && design.secondsStyle == .inline
+
+        // Auto-adattamento dimensione per evitare tagli laterali sui 212 px quando HH:MM:SS e' attivo.
+        let fitSize = computeFittedTimeSize(design: design, includeInlineSec: inlineSec, includeCompactSec: includeSec && !inlineSec, sepChar: sepChar)
+        let metrics = measureDigits(style: design.fontStyle, weight: design.fontWeight, size: fitSize)
         let hrFrames = try renderGlyphFrames(glyphs: ["0","1","2","3","4","5","6","7","8","9",""], font: metrics.font, color: hrColor, width: metrics.cellWidth, height: metrics.cellHeight, shadow: shadow)
         let minFrames = (design.minuteColor == nil) ? hrFrames : try renderGlyphFrames(glyphs: ["0","1","2","3","4","5","6","7","8","9",""], font: metrics.font, color: minColor, width: metrics.cellWidth, height: metrics.cellHeight, shadow: shadow)
 
@@ -187,23 +194,43 @@ enum WatchfacePartRenderers {
         if design.timeLayout == .stacked {
             let gap = max(2, Int(Double(metrics.cellHeight) * 0.08))
             let startX = (canvasWidth - metrics.cellWidth * 2) / 2
-            let topY = design.timeY - metrics.cellHeight - gap / 2
-            let botY = design.timeY + gap / 2
+            let showStackedSec = design.showSeconds && !isAOD
+            let secMetrics = showStackedSec ? measureDigits(style: design.fontStyle, weight: design.fontWeight, size: max(18, Int(Double(fitSize) * 0.54))) : nil
+            let totalH = metrics.cellHeight * 2 + gap + (secMetrics.map { $0.cellHeight + gap } ?? 0)
+            let topY = design.timeY - totalH / 2
+            let midY = topY + metrics.cellHeight + gap
             addHourDigits(x: startX, y: topY)
-            parts.append(.number(x: startX, y: botY, source: .minuteTens, digits: 1, align: .left, zeroPad: true, gap: 0, frames: minFrames, unit: nil))
-            parts.append(.number(x: startX + metrics.cellWidth, y: botY, source: .minuteOnes, digits: 1, align: .left, zeroPad: true, gap: 0, frames: minFrames, unit: nil))
+            parts.append(.number(x: startX, y: midY, source: .minuteTens, digits: 1, align: .left, zeroPad: true, gap: 0, frames: minFrames, unit: nil))
+            parts.append(.number(x: startX + metrics.cellWidth, y: midY, source: .minuteOnes, digits: 1, align: .left, zeroPad: true, gap: 0, frames: minFrames, unit: nil))
+            if let sm = secMetrics {
+                let secFrames = try renderGlyphFrames(glyphs: ["0","1","2","3","4","5","6","7","8","9",""], font: sm.font, color: secColor, width: sm.cellWidth, height: sm.cellHeight, shadow: shadow)
+                let secX = (canvasWidth - sm.cellWidth * 2) / 2
+                let secY = midY + metrics.cellHeight + gap
+                parts.append(.number(x: secX, y: secY, source: .secondTens, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
+                parts.append(.number(x: secX + sm.cellWidth, y: secY, source: .secondOnes, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
+            }
             return
         }
 
-        let sepChar = design.timeSeparator.rawValue
-        let sepWidth = max(6, Int(ceil(measureWidth(sepChar == " " ? " " : sepChar, font: metrics.font))) + 2)
+        let sepWidth = max(5, Int(ceil(measureWidth(sepChar == " " ? " " : sepChar, font: metrics.font))) + 1)
         let sepImage = try renderTextImage(sepChar.trimmingCharacters(in: .whitespaces), font: metrics.font, color: hrColor, width: sepWidth, height: metrics.cellHeight, shadow: shadow)
         let emptySep = try RawImage.solid(width: sepWidth, height: metrics.cellHeight, r: 0, g: 0, b: 0, a: 0)
 
-        let includeSec = design.showSeconds && !isAOD && design.timeLayout == .horizontal
-        let secMetrics = includeSec ? measureDigits(style: design.fontStyle, weight: design.fontWeight, size: max(14, Int(Double(design.timeSize) * 0.56))) : nil
-        let secWidth = secMetrics.map { $0.cellWidth * 2 + 6 } ?? 0
-        let totalW = metrics.cellWidth * 4 + sepWidth + secWidth
+        let secMetrics: TextMetrics?
+        let secBlockW: Int
+        if inlineSec {
+            secMetrics = metrics
+            secBlockW = sepWidth + metrics.cellWidth * 2
+        } else if includeSec {
+            let sm = measureDigits(style: design.fontStyle, weight: design.fontWeight, size: max(14, Int(Double(fitSize) * 0.56)))
+            secMetrics = sm
+            secBlockW = 4 + sm.cellWidth * 2
+        } else {
+            secMetrics = nil
+            secBlockW = 0
+        }
+
+        let totalW = metrics.cellWidth * 4 + sepWidth + secBlockW
         var cursorX = (canvasWidth - totalW) / 2
         let topY = design.timeY - metrics.cellHeight / 2
 
@@ -222,19 +249,55 @@ enum WatchfacePartRenderers {
         cursorX += metrics.cellWidth * 2
 
         if let sm = secMetrics {
-            let secFrames = try renderGlyphFrames(glyphs: ["0","1","2","3","4","5","6","7","8","9",""], font: sm.font, color: uiColor(design.accentColor), width: sm.cellWidth, height: sm.cellHeight, shadow: shadow)
-            let secY = topY + metrics.cellHeight - sm.cellHeight - 3
-            parts.append(.number(x: cursorX + 4, y: secY, source: .secondTens, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
-            parts.append(.number(x: cursorX + 4 + sm.cellWidth, y: secY, source: .secondOnes, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
+            let secFrames = try renderGlyphFrames(glyphs: ["0","1","2","3","4","5","6","7","8","9",""], font: sm.font, color: secColor, width: sm.cellWidth, height: sm.cellHeight, shadow: shadow)
+            if inlineSec {
+                let secSepImage = try renderTextImage(sepChar.trimmingCharacters(in: .whitespaces), font: metrics.font, color: secColor, width: sepWidth, height: metrics.cellHeight, shadow: shadow)
+                if design.blinkSeparator && !isAOD && !sepChar.trimmingCharacters(in: .whitespaces).isEmpty {
+                    parts.append(.animation(x: cursorX, y: topY, intervalMs: 1000, repeatCount: 0, frames: [secSepImage, emptySep]))
+                } else {
+                    parts.append(.image(x: cursorX, y: topY, image: secSepImage))
+                }
+                cursorX += sepWidth
+                parts.append(.number(x: cursorX, y: topY, source: .secondTens, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
+                parts.append(.number(x: cursorX + sm.cellWidth, y: topY, source: .secondOnes, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
+            } else {
+                let secY = topY + metrics.cellHeight - sm.cellHeight - 3
+                parts.append(.number(x: cursorX + 4, y: secY, source: .secondTens, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
+                parts.append(.number(x: cursorX + 4 + sm.cellWidth, y: secY, source: .secondOnes, digits: 1, align: .left, zeroPad: true, gap: 0, frames: secFrames, unit: nil))
+            }
         }
 
         if design.use12Hour && design.showAmPm && !isAOD {
-            let apFont = resolveFont(style: design.fontStyle, weight: .semibold, size: max(10, Int(Double(design.timeSize) * 0.24)))
+            let apFont = resolveFont(style: design.fontStyle, weight: .semibold, size: max(10, Int(Double(fitSize) * 0.24)))
             let apW = max(24, Int(ceil(measureWidth("PM", font: apFont))) + 4)
             let apH = max(12, Int(ceil(("AM" as NSString).size(withAttributes: [.font: apFont]).height)))
             let apFrames = try renderGlyphFrames(glyphs: ["AM", "PM"], font: apFont, color: uiColor(design.accentColor), width: apW, height: apH, shadow: shadow)
             parts.append(.list(x: (canvasWidth - apW) / 2, y: topY + metrics.cellHeight + 2, source: .ampm, values: [0, 1], frames: apFrames))
         }
+    }
+
+    static func computeFittedTimeSize(design: WatchfaceDesign, includeInlineSec: Bool, includeCompactSec: Bool, sepChar: String) -> Int {
+        guard design.timeLayout == .horizontal || design.timeLayout == .hybrid else {
+            return design.timeSize
+        }
+        var size = design.timeSize
+        let maxTotalWidth = canvasWidth - 10
+        while size > 24 {
+            let m = measureDigits(style: design.fontStyle, weight: design.fontWeight, size: size)
+            let sepW = max(5, Int(ceil(measureWidth(sepChar == " " ? " " : sepChar, font: m.font))) + 1)
+            let totalW: Int
+            if includeInlineSec {
+                totalW = m.cellWidth * 6 + sepW * 2
+            } else if includeCompactSec {
+                let sm = measureDigits(style: design.fontStyle, weight: design.fontWeight, size: max(14, Int(Double(size) * 0.56)))
+                totalW = m.cellWidth * 4 + sepW + 4 + sm.cellWidth * 2
+            } else {
+                totalW = m.cellWidth * 4 + sepW
+            }
+            if totalW <= maxTotalWidth { break }
+            size -= 2
+        }
+        return size
     }
 
     // MARK: - Analog Dial & Hands
@@ -275,8 +338,9 @@ enum WatchfacePartRenderers {
         parts.append(.hand(x: cx - minHand.pivotX, y: cy - minHand.pivotY, source: .minuteFull, intervalMs: 1000, min: 0, max: 60, pivotX: Int16(minHand.pivotX), pivotY: Int16(minHand.pivotY), fromAngleTenths: 0, toAngleTenths: 3600, image: minHand.raw))
 
         if design.showSeconds && !isAOD {
-            let secHand = try renderHandImage(length: 80, tail: 16, width: 2, color: accent, hubSize: 6)
-            parts.append(.hand(x: cx - secHand.pivotX, y: cy - secHand.pivotY, source: .secondFull, intervalMs: 1000, min: 0, max: 60, pivotX: Int16(secHand.pivotX), pivotY: Int16(secHand.pivotY), fromAngleTenths: 0, toAngleTenths: 3600, image: secHand.raw))
+            let secColor = uiColor(design.effectiveSecondsColor)
+            let secHand = try renderHandImage(length: 80, tail: 16, width: 2, color: secColor, hubSize: 6)
+            parts.append(.hand(x: cx - secHand.pivotX, y: cy - secHand.pivotY, source: .secondFull, intervalMs: design.secondsMotion.intervalMs, min: 0, max: 60, pivotX: Int16(secHand.pivotX), pivotY: Int16(secHand.pivotY), fromAngleTenths: 0, toAngleTenths: 3600, image: secHand.raw))
         }
     }
 

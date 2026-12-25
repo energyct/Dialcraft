@@ -241,6 +241,29 @@ final class WatchfaceCompilerTests: XCTestCase {
         XCTAssertEqual(dimmed.green, 128)
         XCTAssertEqual(dimmed.blue, 128)
 
+        // Verifica secondi (stili, movimento lancetta, colore dedicato e retrocompatibilita' JSON)
+        XCTAssertEqual(WatchfaceSecondsMotion.ticking.intervalMs, 1000)
+        XCTAssertEqual(WatchfaceSecondsMotion.smooth.intervalMs, 30)
+        let customSec = WatchfaceDesign.oceanDigital.updating(
+            showSeconds: true,
+            secondsStyle: .inline,
+            secondsMotion: .smooth,
+            secondsColor: .some(.coral)
+        )
+        XCTAssertEqual(customSec.effectiveSecondsColor, .coral)
+        XCTAssertEqual(WatchfaceDesign.oceanDigital.effectiveSecondsColor, WatchfaceDesign.oceanDigital.accentColor)
+
+        let rawJSON = try JSONEncoder().encode(customSec)
+        var dict = try XCTUnwrap(JSONSerialization.jsonObject(with: rawJSON) as? [String: Any])
+        dict.removeValue(forKey: "secondsStyle")
+        dict.removeValue(forKey: "secondsMotion")
+        dict.removeValue(forKey: "secondsColor")
+        let legacyJSON = try JSONSerialization.data(withJSONObject: dict)
+        let decodedLegacy = try JSONDecoder().decode(WatchfaceDesign.self, from: legacyJSON)
+        XCTAssertEqual(decodedLegacy.secondsStyle, .compact)
+        XCTAssertEqual(decodedLegacy.secondsMotion, .ticking)
+        XCTAssertNil(decodedLegacy.secondsColor)
+
         let generated = WatchfaceContainerBuilder.generateUniqueID()
         XCTAssertTrue(generated.count <= 14)
         XCTAssertTrue(generated.allSatisfy { $0.isASCII && $0.isNumber })

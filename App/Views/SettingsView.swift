@@ -6,9 +6,17 @@ struct SettingsView: View {
     @State private var showDeleteKeyConfirm = false
     @State private var showDeleteDesignsConfirm = false
     @State private var showDiagnostics = false
+    @State private var showLicensesSheet = false
+
+    private var appVersion: String {
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5"
+        return "\(short) (\(build))"
+    }
 
     var body: some View {
         Form {
+            headerSection
             authKeySection
             privacySection
             localDataSection
@@ -21,15 +29,53 @@ struct SettingsView: View {
         }
         .confirmationDialog("Rimuovere la Auth Key dal Keychain?", isPresented: $showDeleteKeyConfirm, titleVisibility: .visible) {
             Button("Elimina Auth Key", role: .destructive) {
+                Haptics.warning()
                 viewModel.deleteAuthKey()
             }
             Button("Annulla", role: .cancel) {}
         }
         .confirmationDialog("Eliminare tutti i design salvati?", isPresented: $showDeleteDesignsConfirm, titleVisibility: .visible) {
             Button("Elimina tutto", role: .destructive) {
+                Haptics.warning()
                 viewModel.clearAllLocalDesigns()
             }
             Button("Annulla", role: .cancel) {}
+        }
+        .sheet(isPresented: $showLicensesSheet) {
+            LicensesSheet()
+        }
+    }
+
+    private var headerSection: some View {
+        Section {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(red: 0.03, green: 0.07, blue: 0.16), Color(red: 0.06, green: 0.15, blue: 0.29)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .frame(width: 54, height: 54)
+                    Capsule()
+                        .stroke(Color.cyan.opacity(0.9), lineWidth: 2)
+                        .frame(width: 22, height: 38)
+                    Text("10")
+                        .font(.system(size: 8, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Band11Face Studio")
+                        .font(.headline)
+                    Text("Versione \(appVersion)")
+                        .font(.caption.monospaced())
+                        .foregroundColor(.secondary)
+                    StatusPill(text: "100% LOCALE · OFFLINE", color: .green, icon: "lock.fill")
+                }
+            }
+            .padding(.vertical, 4)
         }
     }
 
@@ -38,12 +84,11 @@ struct SettingsView: View {
             HStack {
                 Text("Stato chiave")
                 Spacer()
-                Label(
-                    viewModel.hasSavedAuthKey ? "Configurata" : "Mancante",
-                    systemImage: viewModel.hasSavedAuthKey ? "checkmark.shield.fill" : "exclamationmark.shield"
+                StatusPill(
+                    text: viewModel.hasSavedAuthKey ? "CONFIGURATA" : "MANCANTE",
+                    color: viewModel.hasSavedAuthKey ? .green : .orange,
+                    icon: viewModel.hasSavedAuthKey ? "checkmark.shield.fill" : "exclamationmark.shield"
                 )
-                .font(.subheadline.weight(.medium))
-                .foregroundColor(viewModel.hasSavedAuthKey ? .green : .orange)
             }
 
             SecureField("32 cifre esadecimali (con o senza 0x)", text: $viewModel.authKeyInput)
@@ -52,6 +97,7 @@ struct SettingsView: View {
 
             HStack(spacing: 12) {
                 Button("Salva nel Keychain") {
+                    Haptics.success()
                     viewModel.saveAuthKey()
                 }
                 .buttonStyle(.borderedProminent)
@@ -111,6 +157,7 @@ struct SettingsView: View {
                     .font(.footnote.monospaced())
 
                 Button("Copia report sanitizzato") {
+                    Haptics.light()
                     viewModel.copyDiagnosticReport()
                 }
 
@@ -140,13 +187,12 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section("Informazioni") {
-            HStack {
-                Text("Versione")
-                Spacer()
-                Text("1.0.0")
-                    .foregroundColor(.secondary)
+            Button {
+                showLicensesSheet = true
+            } label: {
+                Label("Licenze open source e note legali", systemImage: "doc.text")
             }
-            Text("Riferimenti open source (clean-room): Gadgetbridge, Aem2512/Facet, AstroBox-NG, vela-band-facekit. Non affiliata con Xiaomi.")
+            Text("App indipendente compatibile con Xiaomi Smart Band 11. Non affiliata, approvata o sponsorizzata da Xiaomi.")
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
@@ -158,5 +204,47 @@ struct SettingsView: View {
         } icon: {
             Image(systemName: icon).foregroundColor(color)
         }
+    }
+}
+
+private struct LicensesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Riferimenti Open Source (studio clean-room)") {
+                    licenseRow(name: "Gadgetbridge", license: "AGPL-3.0-or-later", url: "codeberg.org/Freeyourgadget/Gadgetbridge")
+                    licenseRow(name: "Aem2512/Facet", license: "GPL-3.0 / link AGPL-3.0-or-later", url: "github.com/Aem2512/Facet")
+                    licenseRow(name: "AstroBox-NG", license: "AGPL-3.0 (con attribuzione)", url: "github.com/AstralSightStudios/AstroBox-NG")
+                    licenseRow(name: "vela-band-facekit", license: "MIT", url: "github.com/aadct/vela-band-facekit")
+                }
+                Section("Note e Marchi") {
+                    Text("Nessun codice o grafica di applicazioni proprietarie è stato decompilato o copiato. Tutti i nomi di prodotti e marchi appartengono ai rispettivi proprietari e sono citati esclusivamente a scopo descrittivo di compatibilità.")
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                }
+            }
+            .navigationTitle("Licenze e Note")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Chiudi") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func licenseRow(name: String, license: String, url: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(name).font(.subheadline.weight(.semibold))
+                Spacer()
+                StatusPill(text: license, color: .blue)
+            }
+            Text(url)
+                .font(.caption.monospaced())
+                .foregroundColor(.secondary)
+        }
+        .padding(.vertical, 2)
     }
 }

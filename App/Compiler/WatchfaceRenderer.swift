@@ -185,6 +185,7 @@ enum WatchfaceRenderer {
         let hrColor = WatchfacePartRenderers.uiColor(isAOD ? design.timeColor.dimmed(by: scale) : design.timeColor)
         let minColor = WatchfacePartRenderers.uiColor(isAOD ? (design.minuteColor ?? design.timeColor).dimmed(by: scale) : (design.minuteColor ?? design.timeColor))
         let accent = WatchfacePartRenderers.uiColor(isAOD ? design.accentColor.dimmed(by: scale) : design.accentColor)
+        let secColor = WatchfacePartRenderers.uiColor(isAOD ? design.effectiveSecondsColor.dimmed(by: scale) : design.effectiveSecondsColor)
         let shadow = design.textShadow && !isAOD
 
         if design.timeLayout == .analog || design.timeLayout == .hybrid {
@@ -200,20 +201,39 @@ enum WatchfaceRenderer {
             drawPreviewHand(center: CGPoint(x: cx, y: cy), length: 50, width: 7, angleDegrees: 304.5, color: hrColor, in: cg)
             drawPreviewHand(center: CGPoint(x: cx, y: cy), length: 74, width: 5, angleDegrees: 54.0, color: hrColor, in: cg)
             if design.showSeconds && !isAOD {
-                drawPreviewHand(center: CGPoint(x: cx, y: cy), length: 80, width: 2, angleDegrees: 210.0, color: accent, in: cg)
+                drawPreviewHand(center: CGPoint(x: cx, y: cy), length: 80, width: 2, angleDegrees: 210.0, color: secColor, in: cg)
             }
             return
         }
 
-        let font = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: design.timeSize)
+        let sep = design.timeSeparator.rawValue
+        let includeSec = design.showSeconds && !isAOD && design.timeLayout == .horizontal
+        let inlineSec = includeSec && design.secondsStyle == .inline
+        let fitSize = WatchfacePartRenderers.computeFittedTimeSize(
+            design: design,
+            includeInlineSec: inlineSec,
+            includeCompactSec: includeSec && !inlineSec,
+            sepChar: sep
+        )
+        let font = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: fitSize)
+
         if design.timeLayout == .stacked {
             let lineH = ("0" as NSString).size(withAttributes: [.font: font]).height
-            drawCenteredText("10", font: font, color: hrColor, centerY: CGFloat(design.timeY) - lineH * 0.52, shadow: shadow, in: cg)
-            drawCenteredText("09", font: font, color: minColor, centerY: CGFloat(design.timeY) + lineH * 0.52, shadow: shadow, in: cg)
+            let gap = max(2.0, lineH * 0.08)
+            let showSec = design.showSeconds && !isAOD
+            let secFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: max(18, Int(Double(fitSize) * 0.54)))
+            let secH = showSec ? ("0" as NSString).size(withAttributes: [.font: secFont]).height : 0
+            let totalH = lineH * 2 + gap + (showSec ? secH + gap : 0)
+            let topCenter = CGFloat(design.timeY) - totalH / 2 + lineH / 2
+            drawCenteredText("10", font: font, color: hrColor, centerY: topCenter, shadow: shadow, in: cg)
+            let midCenter = topCenter + lineH + gap
+            drawCenteredText("09", font: font, color: minColor, centerY: midCenter, shadow: shadow, in: cg)
+            if showSec {
+                drawCenteredText("42", font: secFont, color: secColor, centerY: midCenter + lineH / 2 + gap + secH / 2, shadow: shadow, in: cg)
+            }
             return
         }
 
-        let sep = design.timeSeparator.rawValue
         let text = "10\(sep)09"
         let fullAttr = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: hrColor])
         if design.minuteColor != nil, let sepRange = text.range(of: sep) {
@@ -224,16 +244,21 @@ enum WatchfaceRenderer {
         let mainSize = fullAttr.size()
         let secSize: CGSize
         let secAttr: NSAttributedString?
-        if design.showSeconds && !isAOD {
-            let secFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: max(14, Int(Double(design.timeSize) * 0.56)))
-            let attr = NSAttributedString(string: "42", attributes: [.font: secFont, .foregroundColor: accent])
+        if inlineSec {
+            let attr = NSAttributedString(string: "\(sep)42", attributes: [.font: font, .foregroundColor: secColor])
+            secAttr = attr
+            secSize = attr.size()
+        } else if includeSec {
+            let secFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: max(14, Int(Double(fitSize) * 0.56)))
+            let attr = NSAttributedString(string: "42", attributes: [.font: secFont, .foregroundColor: secColor])
             secAttr = attr
             secSize = attr.size()
         } else {
             secAttr = nil
             secSize = .zero
         }
-        let totalW = mainSize.width + (secAttr != nil ? secSize.width + 4 : 0)
+        let gapX: CGFloat = inlineSec ? 0 : (secAttr != nil ? 4 : 0)
+        let totalW = mainSize.width + gapX + secSize.width
         let startX = (canvasSize.width - totalW) / 2
         cg.saveGState()
         if shadow {
@@ -241,11 +266,14 @@ enum WatchfaceRenderer {
         }
         fullAttr.draw(at: CGPoint(x: startX, y: CGFloat(design.timeY) - mainSize.height / 2))
         if let secAttr {
-            secAttr.draw(at: CGPoint(x: startX + mainSize.width + 4, y: CGFloat(design.timeY) + mainSize.height / 2 - secSize.height - 3))
+            let secY = inlineSec
+                ? (CGFloat(design.timeY) - secSize.height / 2)
+                : (CGFloat(design.timeY) + mainSize.height / 2 - secSize.height - 3)
+            secAttr.draw(at: CGPoint(x: startX + mainSize.width + gapX, y: secY))
         }
         cg.restoreGState()
         if design.use12Hour && design.showAmPm && !isAOD {
-            let apFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: max(10, Int(Double(design.timeSize) * 0.24)))
+            let apFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: max(10, Int(Double(fitSize) * 0.24)))
             drawCenteredText("AM", font: apFont, color: accent, centerY: CGFloat(design.timeY) + mainSize.height / 2 + 8, shadow: shadow, in: cg)
         }
     }

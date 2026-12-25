@@ -137,6 +137,34 @@ public enum WatchfaceTimeLayout: String, CaseIterable, Identifiable, Codable, Se
     }
 }
 
+public enum WatchfaceSecondsStyle: String, CaseIterable, Identifiable, Codable, Sendable {
+    case compact
+    case inline
+    public var id: String { rawValue }
+    public var displayName: String {
+        switch self {
+        case .compact: return "Compatti (10:09₄₂)"
+        case .inline: return "Estesi (10:09:42)"
+        }
+    }
+}
+
+public enum WatchfaceSecondsMotion: String, CaseIterable, Identifiable, Codable, Sendable {
+    case ticking
+    case smooth
+    public var id: String { rawValue }
+    public var displayName: String {
+        switch self {
+        case .ticking: return "Scatti (1s)"
+        case .smooth: return "Fluida"
+        }
+    }
+    /// Verificato su Facet `maker/parts.js:327` (`ms: e.smooth === false ? 1000 : 30`).
+    public var intervalMs: UInt16 {
+        self == .smooth ? 30 : 1000
+    }
+}
+
 public enum WatchfaceTimeSeparator: String, CaseIterable, Identifiable, Codable, Sendable {
     case colon = ":"
     case dot = "."

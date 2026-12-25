@@ -30,6 +30,9 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
     public let use12Hour: Bool
     public let showAmPm: Bool
     public let showSeconds: Bool
+    public let secondsStyle: WatchfaceSecondsStyle
+    public let secondsMotion: WatchfaceSecondsMotion
+    public let secondsColor: WatchfaceRGBColor?
     public let timeSeparator: WatchfaceTimeSeparator
     public let blinkSeparator: Bool
     public let timeColor: WatchfaceRGBColor
@@ -79,6 +82,9 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
         use12Hour: Bool = false,
         showAmPm: Bool = false,
         showSeconds: Bool = false,
+        secondsStyle: WatchfaceSecondsStyle = .compact,
+        secondsMotion: WatchfaceSecondsMotion = .ticking,
+        secondsColor: WatchfaceRGBColor? = nil,
         timeSeparator: WatchfaceTimeSeparator = .colon,
         blinkSeparator: Bool = false,
         timeColor: WatchfaceRGBColor = .white,
@@ -122,6 +128,9 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
         self.use12Hour = use12Hour
         self.showAmPm = showAmPm
         self.showSeconds = showSeconds
+        self.secondsStyle = secondsStyle
+        self.secondsMotion = secondsMotion
+        self.secondsColor = secondsColor
         self.timeSeparator = timeSeparator
         self.blinkSeparator = blinkSeparator
         self.timeColor = timeColor
@@ -188,6 +197,9 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
             use12Hour: use12Hour,
             showAmPm: showAmPm,
             showSeconds: showSeconds,
+            secondsStyle: secondsStyle,
+            secondsMotion: secondsMotion,
+            secondsColor: secondsColor,
             timeSeparator: timeSeparator,
             blinkSeparator: blinkSeparator,
             timeColor: timeColor,
@@ -234,6 +246,9 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
         use12Hour: Bool? = nil,
         showAmPm: Bool? = nil,
         showSeconds: Bool? = nil,
+        secondsStyle: WatchfaceSecondsStyle? = nil,
+        secondsMotion: WatchfaceSecondsMotion? = nil,
+        secondsColor: WatchfaceRGBColor?? = nil,
         timeSeparator: WatchfaceTimeSeparator? = nil,
         blinkSeparator: Bool? = nil,
         timeColor: WatchfaceRGBColor? = nil,
@@ -278,6 +293,9 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
             use12Hour: use12Hour ?? self.use12Hour,
             showAmPm: showAmPm ?? self.showAmPm,
             showSeconds: showSeconds ?? self.showSeconds,
+            secondsStyle: secondsStyle ?? self.secondsStyle,
+            secondsMotion: secondsMotion ?? self.secondsMotion,
+            secondsColor: secondsColor ?? self.secondsColor,
             timeSeparator: timeSeparator ?? self.timeSeparator,
             blinkSeparator: blinkSeparator ?? self.blinkSeparator,
             timeColor: timeColor ?? self.timeColor,
@@ -527,6 +545,61 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
     public static let allPresets: [WatchfaceDesign] = [
         .oceanDigital, .minimalOLED, .fitnessPro, .classicAnalog, .meteoSalute, .photoClean,
     ]
+
+    public var effectiveSecondsColor: WatchfaceRGBColor {
+        secondsColor ?? accentColor
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            title: try c.decode(String.self, forKey: .title),
+            backgroundMode: try c.decode(WatchfaceBackgroundMode.self, forKey: .backgroundMode),
+            backgroundColor: try c.decode(WatchfaceRGBColor.self, forKey: .backgroundColor),
+            backgroundBottomColor: try c.decode(WatchfaceRGBColor.self, forKey: .backgroundBottomColor),
+            gradientStyle: try c.decode(WatchfaceBackgroundGradientStyle.self, forKey: .gradientStyle),
+            dimOpacity: try c.decode(Double.self, forKey: .dimOpacity),
+            photoZoom: try c.decode(Double.self, forKey: .photoZoom),
+            photoOffsetY: try c.decode(Int.self, forKey: .photoOffsetY),
+            photoBlur: try c.decode(Double.self, forKey: .photoBlur),
+            timeLayout: try c.decode(WatchfaceTimeLayout.self, forKey: .timeLayout),
+            fontStyle: try c.decode(WatchfaceFontStyle.self, forKey: .fontStyle),
+            fontWeight: try c.decode(WatchfaceFontWeight.self, forKey: .fontWeight),
+            use12Hour: try c.decode(Bool.self, forKey: .use12Hour),
+            showAmPm: try c.decode(Bool.self, forKey: .showAmPm),
+            showSeconds: try c.decode(Bool.self, forKey: .showSeconds),
+            secondsStyle: try c.decodeIfPresent(WatchfaceSecondsStyle.self, forKey: .secondsStyle) ?? .compact,
+            secondsMotion: try c.decodeIfPresent(WatchfaceSecondsMotion.self, forKey: .secondsMotion) ?? .ticking,
+            secondsColor: try c.decodeIfPresent(WatchfaceRGBColor.self, forKey: .secondsColor),
+            timeSeparator: try c.decode(WatchfaceTimeSeparator.self, forKey: .timeSeparator),
+            blinkSeparator: try c.decode(Bool.self, forKey: .blinkSeparator),
+            timeColor: try c.decode(WatchfaceRGBColor.self, forKey: .timeColor),
+            minuteColor: try c.decodeIfPresent(WatchfaceRGBColor.self, forKey: .minuteColor),
+            accentColor: try c.decode(WatchfaceRGBColor.self, forKey: .accentColor),
+            timeY: try c.decode(Int.self, forKey: .timeY),
+            timeSize: try c.decode(Int.self, forKey: .timeSize),
+            textShadow: try c.decode(Bool.self, forKey: .textShadow),
+            showDate: try c.decode(Bool.self, forKey: .showDate),
+            dateFormat: try c.decode(WatchfaceDateFormat.self, forKey: .dateFormat),
+            dateLanguage: try c.decode(WatchfaceDateLanguage.self, forKey: .dateLanguage),
+            dateColor: try c.decode(WatchfaceRGBColor.self, forKey: .dateColor),
+            dateY: try c.decode(Int.self, forKey: .dateY),
+            dateSize: try c.decode(Int.self, forKey: .dateSize),
+            customLabel: try c.decode(String.self, forKey: .customLabel),
+            customLabelColor: try c.decode(WatchfaceRGBColor.self, forKey: .customLabelColor),
+            customLabelY: try c.decode(Int.self, forKey: .customLabelY),
+            customLabelSize: try c.decode(Int.self, forKey: .customLabelSize),
+            showBluetoothOffIcon: try c.decode(Bool.self, forKey: .showBluetoothOffIcon),
+            showDndIcon: try c.decode(Bool.self, forKey: .showDndIcon),
+            showLockIcon: try c.decode(Bool.self, forKey: .showLockIcon),
+            statusColor: try c.decode(WatchfaceRGBColor.self, forKey: .statusColor),
+            statusY: try c.decode(Int.self, forKey: .statusY),
+            slots: try c.decode([WatchfaceMetricSlot].self, forKey: .slots),
+            enableAOD: try c.decode(Bool.self, forKey: .enableAOD),
+            aodBrightness: try c.decode(Double.self, forKey: .aodBrightness),
+            aodShowDate: try c.decode(Bool.self, forKey: .aodShowDate)
+        )
+    }
 
     private func clamp(_ value: Int, min lower: Int, max upper: Int) -> Int {
         Swift.min(upper, Swift.max(lower, value))

@@ -7,6 +7,7 @@ struct BandDashboardView: View {
     @ObservedObject var viewModel: BandViewModel
     let onRequestSettingsTab: () -> Void
     @State private var isImportingWatchface = false
+    @State private var pendingDeleteID: String?
 
     var body: some View {
         List {
@@ -23,6 +24,7 @@ struct BandDashboardView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if viewModel.bluetooth.isConnected {
                     Button("Disconnetti") {
+                        Haptics.light()
                         viewModel.disconnect()
                     }
                 }
@@ -35,47 +37,75 @@ struct BandDashboardView: View {
         ) { result in
             viewModel.handleImportedWatchface(result: result)
         }
+        .confirmationDialog(
+            "Rimuovere questo quadrante dal Band?",
+            isPresented: Binding(get: { pendingDeleteID != nil }, set: { if !$0 { pendingDeleteID = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Rimuovi", role: .destructive) {
+                if let id = pendingDeleteID {
+                    viewModel.deleteWatchface(id: id)
+                }
+                pendingDeleteID = nil
+            }
+            Button("Annulla", role: .cancel) { pendingDeleteID = nil }
+        }
     }
 
     private var statusHeroSection: some View {
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Image(systemName: "applewatch")
-                        .font(.title2)
-                        .foregroundColor(viewModel.bluetooth.isConnected ? .green : .secondary)
-                    VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(viewModel.bluetooth.isConnected ? Color.green.opacity(0.16) : Color.secondary.opacity(0.12))
+                            .frame(width: 52, height: 64)
+                        Image(systemName: "applewatch")
+                            .font(.title2.weight(.semibold))
+                            .foregroundColor(viewModel.bluetooth.isConnected ? .green : .secondary)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(viewModel.bluetooth.connectedDeviceName ?? "Xiaomi Smart Band 11")
                             .font(.headline)
+                        StatusPill(
+                            text: viewModel.isAuthenticated ? "CONNESSO" : (viewModel.bluetooth.isConnected ? "COLLEGATO" : "NON CONNESSO"),
+                            color: viewModel.isAuthenticated ? .green : (viewModel.bluetooth.isConnected ? .blue : .secondary)
+                        )
                         Text(viewModel.sessionPhase.displayName)
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                     Spacer()
-                    if let battery = viewModel.battery {
-                        Label("\(battery.capacity)%", systemImage: batteryIcon(level: battery.capacity, status: battery.chargeStatus))
-                            .font(.subheadline.bold())
-                            .foregroundColor(battery.capacity < 20 ? .red : .green)
+                }
+
+                if let battery = viewModel.battery {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Label("Batteria", systemImage: batteryIcon(level: battery.capacity, status: battery.chargeStatus))
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(battery.capacity < 20 ? .red : .green)
+                            Spacer()
+                            Text("\(battery.capacity)% · \(battery.chargeStatus.displayName)")
+                                .font(.caption.monospaced().weight(.semibold))
+                        }
+                        ProgressView(value: Double(battery.capacity), total: 100.0)
+                            .tint(battery.capacity < 20 ? .red : .green)
                     }
                 }
 
                 if let info = viewModel.deviceInfo {
-                    HStack {
-                        Text("Modello: \(info.model)")
+                    HStack(spacing: 8) {
+                        StatusPill(text: info.model, color: .blue)
+                        StatusPill(text: "FW \(info.firmwareVersion)", color: .indigo)
                         Spacer()
-                        Text("FW \(info.firmwareVersion)")
+                        Button("Aggiorna") {
+                            Haptics.light()
+                            viewModel.refreshBattery()
+                        }
+                        .font(.caption)
+                        .buttonStyle(.bordered)
+                        .disabled(viewModel.isBusy)
                     }
-                    .font(.caption.monospaced())
-                    .foregroundColor(.secondary)
-                }
-
-                if viewModel.isAuthenticated {
-                    Button("Aggiorna batteria") {
-                        viewModel.refreshBattery()
-                    }
-                    .font(.caption)
-                    .buttonStyle(.bordered)
-                    .disabled(viewModel.isBusy)
                 }
 
                 if let banner = viewModel.statusBanner {
@@ -84,13 +114,13 @@ struct BandDashboardView: View {
                         .foregroundColor(.primary)
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
 
             Label(
-                "Chiudi forzatamente Mi Fitness prima di connetterti.",
+                "Chiudi forzatamente Mi Fitness prima di connetterti: su iOS due app non condividono la sessione Bluetooth.",
                 systemImage: "exclamationmark.triangle.fill"
             )
-            .font(.footnote)
+            .font(.caption)
             .foregroundColor(.orange)
         }
     }
@@ -98,27 +128,30 @@ struct BandDashboardView: View {
     private var missingKeySection: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Auth Key non ancora configurata")
+                Label("Auth Key non ancora configurata", systemImage: "key.fill")
                     .font(.subheadline.bold())
-                Text("Per connetterti al Band in sicurezza inserisci la tua chiave in Impostazioni. Viene salvata solo nel Keychain cifrato di iOS.")
+                    .foregroundColor(.orange)
+                Text("Per connetterti al Band in sicurezza inserisci la tua chiave in Impostazioni. Rimane solo nel Keychain cifrato di iOS.")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Button("Vai a Impostazioni") {
+                Button("Configura Auth Key") {
                     onRequestSettingsTab()
                 }
                 .buttonStyle(.borderedProminent)
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, 4)
         }
     }
 
     private var devicesSection: some View {
-        Section("Connessione BLE") {
+        Section("Connessione Bluetooth") {
             Button {
+                Haptics.light()
                 viewModel.refreshDevices()
             } label: {
                 HStack {
-                    Text(viewModel.bluetooth.isScanning ? "Ricerca in corso..." : "Cerca il Band")
+                    Label(viewModel.bluetooth.isScanning ? "Ricerca in corso..." : "Cerca il Band", systemImage: "dot.radiowaves.left.and.right")
+                        .fontWeight(.medium)
                     Spacer()
                     if viewModel.bluetooth.isScanning || viewModel.isBusy {
                         ProgressView()
@@ -146,31 +179,29 @@ struct BandDashboardView: View {
             }
 
             if viewModel.systemConnectedDevices.isEmpty && viewModel.scannedDevices.isEmpty {
-                Text("Premi \"Cerca il Band\" per iniziare.")
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
+                EmptyStateBlock(
+                    icon: "antenna.radiowaves.left.and.right",
+                    title: "Nessun Band rilevato",
+                    message: "Tieni il Band vicino all'iPhone e tocca \"Cerca il Band\"."
+                )
             }
         }
     }
 
     private func deviceRow(_ device: DiscoveredDevice) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(device.name).font(.headline)
                 Spacer()
                 if device.advertisesFE95 {
-                    Text("FE95")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.blue.opacity(0.15))
-                        .cornerRadius(4)
+                    StatusPill(text: "FE95", color: .blue)
                 }
                 if let rssi = device.rssi {
-                    Text("\(rssi) dBm").font(.caption).foregroundColor(.secondary)
+                    Text("\(rssi) dBm").font(.caption.monospaced()).foregroundColor(.secondary)
                 }
             }
             Button("Connetti e Autentica") {
+                Haptics.light()
                 viewModel.connectAndAuthenticate(device: device)
             }
             .buttonStyle(.borderedProminent)
@@ -181,39 +212,41 @@ struct BandDashboardView: View {
 
     private var installedWatchfacesSection: some View {
         Section("Quadranti sul Band") {
-            Button("Aggiorna lista") {
+            Button {
+                Haptics.light()
                 viewModel.refreshWatchfaceList()
+            } label: {
+                Label("Aggiorna lista", systemImage: "arrow.clockwise")
             }
             .disabled(viewModel.isBusy || !viewModel.isAuthenticated)
 
             if viewModel.installedWatchfaces.isEmpty {
-                Text(viewModel.isAuthenticated ? "Premi \"Aggiorna lista\" per vedere i quadranti installati." : "Disponibile dopo la connessione.")
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
+                EmptyStateBlock(
+                    icon: "square.stack.3d.up",
+                    title: viewModel.isAuthenticated ? "Lista vuota" : "Connettiti per leggere i quadranti",
+                    message: viewModel.isAuthenticated ? "Tocca \"Aggiorna lista\" per sincronizzare i quadranti presenti sul Band." : "Dopo l'autenticazione potrai attivare o rimuovere i quadranti direttamente qui."
+                )
             } else {
                 ForEach(viewModel.installedWatchfaces) { face in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(face.name.isEmpty ? face.id : face.name)
-                                .font(.subheadline.weight(.medium))
+                                .font(.subheadline.weight(.semibold))
                             Spacer()
                             if face.isCurrent {
-                                Text("ATTIVO")
-                                    .font(.caption2.bold())
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Color.green.opacity(0.18))
-                                    .foregroundColor(.green)
-                                    .cornerRadius(4)
+                                StatusPill(text: "ATTIVO", color: .green, icon: "checkmark")
+                            } else if !face.canRemove {
+                                StatusPill(text: "SISTEMA", color: .secondary)
                             }
                         }
-                        Text("ID: \(face.id) · v\(face.versionCode)\(face.canRemove ? "" : " · sistema")")
+                        Text("ID: \(face.id) · v\(face.versionCode)")
                             .font(.caption2.monospaced())
                             .foregroundColor(.secondary)
 
                         if !face.isCurrent {
-                            HStack(spacing: 12) {
-                                Button("Usa") {
+                            HStack(spacing: 10) {
+                                Button("Attiva") {
+                                    Haptics.light()
                                     viewModel.activateWatchface(id: face.id)
                                 }
                                 .buttonStyle(.bordered)
@@ -221,7 +254,7 @@ struct BandDashboardView: View {
 
                                 if face.canRemove {
                                     Button("Rimuovi", role: .destructive) {
-                                        viewModel.deleteWatchface(id: face.id)
+                                        pendingDeleteID = face.id
                                     }
                                     .buttonStyle(.bordered)
                                     .disabled(viewModel.isBusy)
@@ -229,7 +262,7 @@ struct BandDashboardView: View {
                             }
                         }
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, 3)
                 }
             }
         }
@@ -245,16 +278,18 @@ struct BandDashboardView: View {
             .disabled(viewModel.isBusy)
 
             if let info = viewModel.selectedWatchfaceInfo {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text(viewModel.selectedWatchfaceName ?? info.title).font(.headline)
-                    Text("ID: \(info.id) · \(String(format: "%.1f KB", Double(info.fileSize) / 1024.0))")
-                        .font(.caption.monospaced())
-                        .foregroundColor(.secondary)
+                    HStack(spacing: 6) {
+                        StatusPill(text: "ID \(info.id)", color: .blue)
+                        StatusPill(text: String(format: "%.1f KB", Double(info.fileSize) / 1024.0), color: .secondary)
+                    }
                 }
                 if let progress = viewModel.uploadProgress {
                     ProgressView(value: Double(progress.percent), total: 100.0)
                 }
                 Button("Installa sul Band") {
+                    Haptics.light()
                     viewModel.installSelectedWatchface()
                 }
                 .buttonStyle(.borderedProminent)
