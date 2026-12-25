@@ -20,17 +20,19 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Band11Face usa il Bluetooth per connettersi direttamente al tuo Xiaomi Smart Band 11 senza server esterni.</string>
+	<string>Band11Face utilizza il Bluetooth locale per connettersi direttamente al tuo Xiaomi Smart Band 11 e installare i tuoi quadranti. Nessun dato viene inviato a server esterni.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Band11Face usa il Bluetooth per ispezionare e leggere lo stato del tuo Xiaomi Smart Band 11.</string>
+	<string>Band11Face utilizza il Bluetooth locale per leggere stato, batteria e lista dei quadranti del tuo Xiaomi Smart Band 11 senza server esterni.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

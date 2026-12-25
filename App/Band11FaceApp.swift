@@ -6,7 +6,7 @@ struct Band11FaceApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(viewModel: viewModel)
+            MainTabView(viewModel: viewModel)
         }
     }
 }

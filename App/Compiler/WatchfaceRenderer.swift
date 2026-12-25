@@ -1,5 +1,6 @@
 import BandKit
 import CoreGraphics
+import CoreImage
 import Foundation
 import UIKit
 
@@ -7,543 +8,342 @@ struct CompiledWatchfaceArtifact {
     let data: Data
     let info: WatchfaceFileInfo
     let preview: UIImage
+    let aodPreview: UIImage?
 }
 
-/// Rasterizzatore CoreGraphics (scale = 1.0, pixel esatti `212 x 520`) per la Fase 3.
-/// Produce immagini RGBA non premoltiplicate e invoca `WatchfaceContainerBuilder` in `BandKit`.
+/// Rasterizzatore e compilatore principale (`212 x 520`, `scale = 1.0`, capsule `R = 106 px`).
+/// Produce schermata `"norm"` e (se abilitata) schermata Always-On `"night"` su sfondo nero OLED.
 enum WatchfaceRenderer {
     static let canvasWidth = WatchfaceDesign.width
     static let canvasHeight = WatchfaceDesign.height
     static let canvasSize = CGSize(width: canvasWidth, height: canvasHeight)
 
-    private struct TextMetrics {
-        let cellWidth: Int
-        let cellHeight: Int
-        let font: UIFont
-    }
+    private static let ciContext = CIContext()
 
     static func compile(design rawDesign: WatchfaceDesign, photo: UIImage?, id: String? = nil) throws -> CompiledWatchfaceArtifact {
         let design = rawDesign.normalized()
         let bgUIImage = renderBackgroundUIImage(design: design, photo: photo)
-        let bgRaw = try toRawImage(bgUIImage)
+        let bgRaw = try WatchfacePartRenderers.toRawImage(bgUIImage)
 
-        var parts: [WatchfacePart] = [.image(x: 0, y: 0, image: bgRaw)]
-        try appendTimeParts(design: design, into: &parts)
+        var normalParts: [WatchfacePart] = [.image(x: 0, y: 0, image: bgRaw)]
+        try WatchfacePartRenderers.appendStatusIcons(design: design, into: &normalParts)
+        try WatchfacePartRenderers.appendCustomLabel(design: design, into: &normalParts)
+
+        if design.timeLayout == .analog || design.timeLayout == .hybrid {
+            try WatchfacePartRenderers.appendAnalogTime(design: design, isAOD: false, colorScale: 1.0, into: &normalParts)
+        } else {
+            try WatchfacePartRenderers.appendDigitalTime(design: design, isAOD: false, colorScale: 1.0, into: &normalParts)
+        }
+
         if design.showDate {
-            try appendDateParts(design: design, into: &parts)
+            try WatchfacePartRenderers.appendDate(design: design, isAOD: false, colorScale: 1.0, into: &normalParts)
         }
-        if design.showSteps {
-            try appendStepsParts(design: design, into: &parts)
-        }
-        if design.showBattery {
-            try appendBatteryParts(design: design, into: &parts)
+        for slot in design.slots where slot.kind != .none {
+            try WatchfacePartRenderers.appendMetricSlot(slot, design: design, into: &normalParts)
         }
 
-        let previewUIImage = renderPreviewImage(design: design, photo: photo)
-        let previewRaw = try toRawImage(previewUIImage)
+        var aodParts: [WatchfacePart]? = nil
+        var aodPreview: UIImage? = nil
+        if design.enableAOD {
+            var night: [WatchfacePart] = []
+            if design.timeLayout == .analog || design.timeLayout == .hybrid {
+                try WatchfacePartRenderers.appendAnalogTime(design: design, isAOD: true, colorScale: design.aodBrightness, into: &night)
+            } else {
+                try WatchfacePartRenderers.appendDigitalTime(design: design, isAOD: true, colorScale: design.aodBrightness, into: &night)
+            }
+            if design.aodShowDate && design.showDate {
+                try WatchfacePartRenderers.appendDate(design: design, isAOD: true, colorScale: design.aodBrightness, into: &night)
+            }
+            aodParts = night
+            aodPreview = renderPreviewImage(design: design, photo: nil, isAOD: true)
+        }
+
+        let previewUIImage = renderPreviewImage(design: design, photo: photo, isAOD: false)
+        let previewRaw = try WatchfacePartRenderers.toRawImage(previewUIImage)
         let faceID = id ?? WatchfaceContainerBuilder.generateUniqueID()
+
         let binData = try WatchfaceContainerBuilder.build(
             id: faceID,
             title: design.title,
             preview: previewRaw,
-            parts: parts
+            parts: normalParts,
+            aodParts: aodParts
         )
         let info = try WatchfaceFileInfo.parse(binData)
-        return CompiledWatchfaceArtifact(data: binData, info: info, preview: previewUIImage)
+        return CompiledWatchfaceArtifact(data: binData, info: info, preview: previewUIImage, aodPreview: aodPreview)
     }
 
-    /// Anteprima pixel-esatta (`212 x 520`) usata sia nell'editor SwiftUI sia nel file `.bin`.
-    static func renderPreviewImage(design rawDesign: WatchfaceDesign, photo: UIImage?) -> UIImage {
+    static func renderPreviewImage(design rawDesign: WatchfaceDesign, photo: UIImage?, isAOD: Bool = false) -> UIImage {
         let design = rawDesign.normalized()
-        let bg = renderBackgroundUIImage(design: design, photo: photo)
-        return makeRenderer(opaque: true).image { ctx in
-            bg.draw(in: CGRect(origin: .zero, size: canvasSize))
+        let bg = isAOD ? nil : renderBackgroundUIImage(design: design, photo: photo)
+        let scale = isAOD ? design.aodBrightness : 1.0
 
-            let timeFont = digitFont(size: design.timeSize, weight: .bold)
-            let timeStr = "10:09"
-            drawCenteredText(
-                timeStr,
-                font: timeFont,
-                color: uiColor(design.timeColor),
-                centerY: CGFloat(design.timeY)
-            )
-
-            if design.showDate {
-                let dateFont = digitFont(size: design.dateSize, weight: .semibold)
-                let dateStr = design.showWeekday ? "MER 25/12" : "25/12"
-                drawCenteredText(
-                    dateStr,
-                    font: dateFont,
-                    color: uiColor(design.dateColor),
-                    centerY: CGFloat(design.dateY)
-                )
-            }
-
-            if design.showSteps {
-                let metrics = measureDigits(size: design.stepsSize, weight: .semibold)
-                let iconSize = max(14, Int(round(Double(design.stepsSize) * 0.72)))
-                let iconRect = CGRect(
-                    x: (canvasWidth - iconSize) / 2,
-                    y: design.stepsY - metrics.cellHeight / 2 - iconSize - 2,
-                    width: iconSize,
-                    height: iconSize
-                )
-                drawStepsIcon(in: ctx.cgContext, rect: iconRect, color: uiColor(design.stepsColor))
-                drawCenteredText(
-                    "7420",
-                    font: metrics.font,
-                    color: uiColor(design.stepsColor),
-                    centerY: CGFloat(design.stepsY)
-                )
-            }
-
-            if design.showBattery {
-                let metrics = measureDigits(size: design.batterySize, weight: .semibold)
-                let iconW = max(18, Int(round(Double(design.batterySize) * 1.05)))
-                let iconH = max(10, Int(round(Double(design.batterySize) * 0.56)))
-                let iconRect = CGRect(
-                    x: (canvasWidth - iconW) / 2,
-                    y: design.batteryY - metrics.cellHeight / 2 - iconH - 4,
-                    width: iconW,
-                    height: iconH
-                )
-                drawBatteryIcon(in: ctx.cgContext, rect: iconRect, color: uiColor(design.batteryColor))
-                drawCenteredText(
-                    "91%",
-                    font: metrics.font,
-                    color: uiColor(design.batteryColor),
-                    centerY: CGFloat(design.batteryY)
-                )
-            }
-        }
-    }
-
-    // MARK: - Section Builders
-
-    private static func appendTimeParts(design: WatchfaceDesign, into parts: inout [WatchfacePart]) throws {
-        let color = uiColor(design.timeColor)
-        let metrics = measureDigits(size: design.timeSize, weight: .bold)
-        let frames = try renderGlyphFrames(
-            glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ""],
-            font: metrics.font,
-            color: color,
-            width: metrics.cellWidth,
-            height: metrics.cellHeight
-        )
-        let colonWidth = max(6, Int(ceil(measureTextWidth(":", font: metrics.font))) + 2)
-        let colonImage = try renderGlyphImage(
-            text: ":",
-            font: metrics.font,
-            color: color,
-            width: colonWidth,
-            height: metrics.cellHeight
-        )
-
-        let totalWidth = metrics.cellWidth * 4 + colonWidth
-        let startX = (canvasWidth - totalWidth) / 2
-        let topY = design.timeY - metrics.cellHeight / 2
-
-        let slots: [(Int, WatchfaceDataSource?)] = [
-            (startX, .hourTens),
-            (startX + metrics.cellWidth, .hourOnes),
-            (startX + metrics.cellWidth * 2, nil),
-            (startX + metrics.cellWidth * 2 + colonWidth, .minuteTens),
-            (startX + metrics.cellWidth * 3 + colonWidth, .minuteOnes),
-        ]
-
-        for (x, source) in slots {
-            if let source {
-                parts.append(
-                    .number(
-                        x: x,
-                        y: topY,
-                        source: source,
-                        digits: 1,
-                        align: .left,
-                        zeroPad: true,
-                        gap: 0,
-                        frames: frames,
-                        unit: nil
-                    )
-                )
+        return WatchfacePartRenderers.makeRenderer(opaque: true, size: canvasSize).image { ctx in
+            let cg = ctx.cgContext
+            if let bg {
+                bg.draw(in: CGRect(origin: .zero, size: canvasSize))
             } else {
-                parts.append(.image(x: x, y: topY, image: colonImage))
+                cg.setFillColor(UIColor.black.cgColor)
+                cg.fill(CGRect(origin: .zero, size: canvasSize))
+            }
+
+            if !isAOD {
+                drawPreviewStatusIcons(design: design, in: cg)
+                if !design.customLabel.isEmpty {
+                    let lblFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: design.customLabelSize)
+                    drawCenteredText(design.customLabel, font: lblFont, color: WatchfacePartRenderers.uiColor(design.customLabelColor), centerY: CGFloat(design.customLabelY), shadow: design.textShadow, in: cg)
+                }
+            }
+
+            drawPreviewTime(design: design, isAOD: isAOD, scale: scale, in: cg)
+
+            if design.showDate && (!isAOD || design.aodShowDate) {
+                let dFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: design.dateSize)
+                let dColor = WatchfacePartRenderers.uiColor(isAOD ? design.dateColor.dimmed(by: scale) : design.dateColor)
+                drawCenteredText(design.formattedSampleDate, font: dFont, color: dColor, centerY: CGFloat(design.dateY), shadow: design.textShadow && !isAOD, in: cg)
+            }
+
+            if !isAOD {
+                for slot in design.slots where slot.kind != .none {
+                    drawPreviewSlot(slot, design: design, in: cg)
+                }
             }
         }
     }
 
-    private static func appendDateParts(design: WatchfaceDesign, into parts: inout [WatchfacePart]) throws {
-        let color = uiColor(design.dateColor)
-        let metrics = measureDigits(size: design.dateSize, weight: .semibold)
-        let digitFrames = try renderGlyphFrames(
-            glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ""],
-            font: metrics.font,
-            color: color,
-            width: metrics.cellWidth,
-            height: metrics.cellHeight
-        )
-        let slashWidth = max(5, Int(ceil(measureTextWidth("/", font: metrics.font))) + 2)
-        let slashImage = try renderGlyphImage(
-            text: "/",
-            font: metrics.font,
-            color: color,
-            width: slashWidth,
-            height: metrics.cellHeight
-        )
-
-        let dateWidth = metrics.cellWidth * 4 + slashWidth
-        let weekdayWidth: Int
-        let weekdayGap: Int
-        let weekdayFrames: [RawImage]?
-        if design.showWeekday {
-            let maxLabelW = WatchfaceDesign.italianWeekdaysShort
-                .map { measureTextWidth($0, font: metrics.font) }
-                .max() ?? 36
-            weekdayWidth = Int(ceil(maxLabelW)) + 2
-            weekdayGap = 6
-            weekdayFrames = try renderGlyphFrames(
-                glyphs: WatchfaceDesign.italianWeekdaysShort,
-                font: metrics.font,
-                color: color,
-                width: weekdayWidth,
-                height: metrics.cellHeight
-            )
-        } else {
-            weekdayWidth = 0
-            weekdayGap = 0
-            weekdayFrames = nil
-        }
-
-        let totalWidth = weekdayWidth + weekdayGap + dateWidth
-        var cursorX = (canvasWidth - totalWidth) / 2
-        let topY = design.dateY - metrics.cellHeight / 2
-
-        if let weekdayFrames {
-            parts.append(
-                .list(
-                    x: cursorX,
-                    y: topY,
-                    source: .weekday,
-                    values: [0, 1, 2, 3, 4, 5, 6],
-                    frames: weekdayFrames
-                )
-            )
-            cursorX += weekdayWidth + weekdayGap
-        }
-
-        let dateSlots: [(Int, WatchfaceDataSource?)] = [
-            (cursorX, .dayTens),
-            (cursorX + metrics.cellWidth, .dayOnes),
-            (cursorX + metrics.cellWidth * 2, nil),
-            (cursorX + metrics.cellWidth * 2 + slashWidth, .monthTens),
-            (cursorX + metrics.cellWidth * 3 + slashWidth, .monthOnes),
-        ]
-        for (x, source) in dateSlots {
-            if let source {
-                parts.append(
-                    .number(
-                        x: x,
-                        y: topY,
-                        source: source,
-                        digits: 1,
-                        align: .left,
-                        zeroPad: true,
-                        gap: 0,
-                        frames: digitFrames,
-                        unit: nil
-                    )
-                )
-            } else {
-                parts.append(.image(x: x, y: topY, image: slashImage))
-            }
-        }
-    }
-
-    private static func appendStepsParts(design: WatchfaceDesign, into parts: inout [WatchfacePart]) throws {
-        let color = uiColor(design.stepsColor)
-        let metrics = measureDigits(size: design.stepsSize, weight: .semibold)
-        let frames = try renderGlyphFrames(
-            glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-"],
-            font: metrics.font,
-            color: color,
-            width: metrics.cellWidth,
-            height: metrics.cellHeight
-        )
-        let iconSize = max(14, Int(round(Double(design.stepsSize) * 0.72)))
-        let iconUIImage = makeRenderer(opaque: false, size: CGSize(width: iconSize, height: iconSize)).image { ctx in
-            drawStepsIcon(in: ctx.cgContext, rect: CGRect(x: 0, y: 0, width: iconSize, height: iconSize), color: color)
-        }
-        let iconRaw = try toRawImage(iconUIImage)
-        let iconX = (canvasWidth - iconSize) / 2
-        let iconY = design.stepsY - metrics.cellHeight / 2 - iconSize - 2
-
-        parts.append(.image(x: iconX, y: iconY, image: iconRaw))
-        parts.append(
-            .number(
-                x: canvasWidth / 2,
-                y: design.stepsY - metrics.cellHeight / 2,
-                source: .steps,
-                digits: 5,
-                align: .center,
-                zeroPad: false,
-                gap: 0,
-                frames: frames,
-                unit: nil
-            )
-        )
-    }
-
-    private static func appendBatteryParts(design: WatchfaceDesign, into parts: inout [WatchfacePart]) throws {
-        let color = uiColor(design.batteryColor)
-        let metrics = measureDigits(size: design.batterySize, weight: .semibold)
-        let frames = try renderGlyphFrames(
-            glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-"],
-            font: metrics.font,
-            color: color,
-            width: metrics.cellWidth,
-            height: metrics.cellHeight
-        )
-        let unitWidth = max(10, Int(ceil(measureTextWidth("%", font: metrics.font))) + 2)
-        let unitImage = try renderGlyphImage(
-            text: "%",
-            font: metrics.font,
-            color: color,
-            width: unitWidth,
-            height: metrics.cellHeight
-        )
-
-        let iconW = max(18, Int(round(Double(design.batterySize) * 1.05)))
-        let iconH = max(10, Int(round(Double(design.batterySize) * 0.56)))
-        let iconUIImage = makeRenderer(opaque: false, size: CGSize(width: iconW, height: iconH)).image { ctx in
-            drawBatteryIcon(in: ctx.cgContext, rect: CGRect(x: 0, y: 0, width: iconW, height: iconH), color: color)
-        }
-        let iconRaw = try toRawImage(iconUIImage)
-        let iconX = (canvasWidth - iconW) / 2
-        let iconY = design.batteryY - metrics.cellHeight / 2 - iconH - 4
-
-        parts.append(.image(x: iconX, y: iconY, image: iconRaw))
-        parts.append(
-            .number(
-                x: canvasWidth / 2,
-                y: design.batteryY - metrics.cellHeight / 2,
-                source: .battery,
-                digits: 3,
-                align: .center,
-                zeroPad: false,
-                gap: 0,
-                frames: frames,
-                unit: unitImage
-            )
-        )
-    }
-
-    // MARK: - CoreGraphics Drawing Primitives
+    // MARK: - Background
 
     private static func renderBackgroundUIImage(design: WatchfaceDesign, photo: UIImage?) -> UIImage {
-        makeRenderer(opaque: true).image { ctx in
+        let blurredPhoto: UIImage?
+        if design.backgroundMode == .photo, let photo, design.photoBlur > 0.2 {
+            blurredPhoto = applyBlur(to: photo, radius: design.photoBlur)
+        } else {
+            blurredPhoto = photo
+        }
+
+        return WatchfacePartRenderers.makeRenderer(opaque: true, size: canvasSize).image { ctx in
             let cg = ctx.cgContext
             let rect = CGRect(origin: .zero, size: canvasSize)
+            let topC = WatchfacePartRenderers.uiColor(design.backgroundColor).cgColor
+            let botC = WatchfacePartRenderers.uiColor(design.backgroundBottomColor).cgColor
 
             switch design.backgroundMode {
             case .solid:
-                cg.setFillColor(uiColor(design.backgroundColor).cgColor)
+                cg.setFillColor(topC)
                 cg.fill(rect)
             case .gradient:
-                let colors = [uiColor(design.backgroundColor).cgColor, uiColor(design.backgroundBottomColor).cgColor] as CFArray
-                if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-                    cg.drawLinearGradient(
-                        gradient,
-                        start: CGPoint(x: 0, y: 0),
-                        end: CGPoint(x: 0, y: canvasSize.height),
-                        options: []
-                    )
+                if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [topC, botC] as CFArray, locations: [0, 1]) {
+                    switch design.gradientStyle {
+                    case .vertical:
+                        cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: canvasSize.height), options: [])
+                    case .diagonal:
+                        cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: canvasSize.width, y: canvasSize.height), options: [])
+                    case .radial:
+                        let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height * 0.42)
+                        cg.drawRadialGradient(gradient, startCenter: center, startRadius: 12, endCenter: center, endRadius: 310, options: [.drawsAfterEndLocation])
+                    }
                 }
             case .photo:
-                cg.setFillColor(uiColor(design.backgroundColor).cgColor)
+                cg.setFillColor(topC)
                 cg.fill(rect)
-                if let photo {
-                    drawAspectFill(photo, in: rect)
+                if let blurredPhoto {
+                    drawAspectFill(blurredPhoto, in: rect, zoom: design.photoZoom, offsetY: CGFloat(design.photoOffsetY))
                 }
-            }
-
-            if design.dimOpacity > 0.001, design.backgroundMode == .photo {
-                cg.setFillColor(UIColor.black.withAlphaComponent(CGFloat(design.dimOpacity)).cgColor)
-                cg.fill(rect)
+                if design.dimOpacity > 0.001 {
+                    cg.setFillColor(UIColor.black.withAlphaComponent(CGFloat(design.dimOpacity)).cgColor)
+                    cg.fill(rect)
+                }
             }
         }
     }
 
-    private static func drawAspectFill(_ image: UIImage, in target: CGRect) {
-        let imgSize = image.size
-        guard imgSize.width > 0, imgSize.height > 0 else { return }
-        let scale = max(target.width / imgSize.width, target.height / imgSize.height)
-        let drawSize = CGSize(width: imgSize.width * scale, height: imgSize.height * scale)
-        let origin = CGPoint(
-            x: (target.width - drawSize.width) / 2,
-            y: (target.height - drawSize.height) / 2
-        )
+    private static func drawAspectFill(_ image: UIImage, in target: CGRect, zoom: Double, offsetY: CGFloat) {
+        let sz = image.size
+        guard sz.width > 0, sz.height > 0 else { return }
+        let scale = max(target.width / sz.width, target.height / sz.height) * CGFloat(zoom)
+        let drawSize = CGSize(width: sz.width * scale, height: sz.height * scale)
+        let origin = CGPoint(x: (target.width - drawSize.width) / 2, y: (target.height - drawSize.height) / 2 + offsetY)
         image.draw(in: CGRect(origin: origin, size: drawSize))
     }
 
-    private static func drawCenteredText(_ text: String, font: UIFont, color: UIColor, centerY: CGFloat) {
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-        let size = (text as NSString).size(withAttributes: attrs)
-        let point = CGPoint(x: (canvasSize.width - size.width) / 2, y: centerY - size.height / 2)
-        (text as NSString).draw(at: point, withAttributes: attrs)
-    }
-
-    private static func drawStepsIcon(in cg: CGContext, rect: CGRect, color: UIColor) {
-        cg.saveGState()
-        cg.setFillColor(color.cgColor)
-        let w = rect.width
-        let h = rect.height
-        let leftFoot = CGRect(x: rect.minX + w * 0.16, y: rect.minY + h * 0.12, width: w * 0.28, height: h * 0.48)
-        let rightFoot = CGRect(x: rect.minX + w * 0.56, y: rect.minY + h * 0.36, width: w * 0.28, height: h * 0.48)
-        cg.fillEllipse(in: leftFoot)
-        cg.fillEllipse(in: rightFoot)
-        let leftToe = CGRect(x: rect.minX + w * 0.20, y: rect.minY + h * 0.02, width: w * 0.20, height: h * 0.12)
-        let rightToe = CGRect(x: rect.minX + w * 0.60, y: rect.minY + h * 0.24, width: w * 0.20, height: h * 0.12)
-        cg.fillEllipse(in: leftToe)
-        cg.fillEllipse(in: rightToe)
-        cg.restoreGState()
-    }
-
-    private static func drawBatteryIcon(in cg: CGContext, rect: CGRect, color: UIColor) {
-        cg.saveGState()
-        cg.setStrokeColor(color.cgColor)
-        cg.setFillColor(color.cgColor)
-        let capW = max(2, rect.width * 0.12)
-        let bodyRect = CGRect(
-            x: rect.minX + 1,
-            y: rect.minY + 1,
-            width: max(4, rect.width - capW - 2),
-            height: max(4, rect.height - 2)
-        )
-        let lineW = max(1.2, rect.height * 0.12)
-        cg.setLineWidth(lineW)
-        let path = UIBezierPath(roundedRect: bodyRect, cornerRadius: max(1.5, rect.height * 0.2))
-        cg.addPath(path.cgPath)
-        cg.strokePath()
-
-        let fillInset = lineW + 1.0
-        let fillRect = bodyRect.insetBy(dx: fillInset, dy: fillInset)
-        if fillRect.width > 1, fillRect.height > 1 {
-            let levelRect = CGRect(x: fillRect.minX, y: fillRect.minY, width: fillRect.width * 0.85, height: fillRect.height)
-            cg.fill(levelRect)
+    private static func applyBlur(to image: UIImage, radius: Double) -> UIImage {
+        guard let ciInput = CIImage(image: image) else { return image }
+        let clamped = ciInput.clampedToExtent()
+        guard let filter = CIFilter(name: "CIGaussianBlur") else { return image }
+        filter.setValue(clamped, forKey: kCIInputImageKey)
+        filter.setValue(radius, forKey: kCIInputRadiusKey)
+        guard let output = filter.outputImage?.cropped(to: ciInput.extent),
+              let cg = ciContext.createCGImage(output, from: ciInput.extent) else {
+            return image
         }
-
-        let capH = rect.height * 0.42
-        let capRect = CGRect(x: bodyRect.maxX + 1, y: rect.midY - capH / 2, width: max(1.5, capW - 1), height: capH)
-        cg.fill(capRect)
-        cg.restoreGState()
+        return UIImage(cgImage: cg)
     }
 
-    private static func renderGlyphFrames(
-        glyphs: [String],
-        font: UIFont,
-        color: UIColor,
-        width: Int,
-        height: Int
-    ) throws -> [RawImage] {
-        try glyphs.map { try renderGlyphImage(text: $0, font: font, color: color, width: width, height: height) }
-    }
+    // MARK: - Preview Drawing
 
-    private static func renderGlyphImage(
-        text: String,
-        font: UIFont,
-        color: UIColor,
-        width: Int,
-        height: Int
-    ) throws -> RawImage {
-        let size = CGSize(width: width, height: height)
-        let image = makeRenderer(opaque: false, size: size).image { _ in
-            guard !text.isEmpty else { return }
-            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-            let measured = (text as NSString).size(withAttributes: attrs)
-            let point = CGPoint(x: (size.width - measured.width) / 2, y: (size.height - measured.height) / 2)
-            (text as NSString).draw(at: point, withAttributes: attrs)
-        }
-        return try toRawImage(image)
-    }
+    private static func drawPreviewTime(design: WatchfaceDesign, isAOD: Bool, scale: Double, in cg: CGContext) {
+        let hrColor = WatchfacePartRenderers.uiColor(isAOD ? design.timeColor.dimmed(by: scale) : design.timeColor)
+        let minColor = WatchfacePartRenderers.uiColor(isAOD ? (design.minuteColor ?? design.timeColor).dimmed(by: scale) : (design.minuteColor ?? design.timeColor))
+        let accent = WatchfacePartRenderers.uiColor(isAOD ? design.accentColor.dimmed(by: scale) : design.accentColor)
+        let shadow = design.textShadow && !isAOD
 
-    private static func measureDigits(size: Int, weight: UIFont.Weight) -> TextMetrics {
-        let font = digitFont(size: size, weight: weight)
-        let digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
-        let maxW = digits.map { measureTextWidth($0, font: font) }.max() ?? CGFloat(size) * 0.6
-        let sample = ("0" as NSString).size(withAttributes: [.font: font])
-        return TextMetrics(
-            cellWidth: max(8, Int(ceil(maxW))),
-            cellHeight: max(10, Int(ceil(sample.height))),
-            font: font
-        )
-    }
-
-    private static func measureTextWidth(_ text: String, font: UIFont) -> CGFloat {
-        (text as NSString).size(withAttributes: [.font: font]).width
-    }
-
-    private static func digitFont(size: Int, weight: UIFont.Weight) -> UIFont {
-        UIFont.monospacedDigitSystemFont(ofSize: CGFloat(size), weight: weight)
-    }
-
-    private static func uiColor(_ color: WatchfaceRGBColor) -> UIColor {
-        UIColor(
-            red: CGFloat(color.red) / 255.0,
-            green: CGFloat(color.green) / 255.0,
-            blue: CGFloat(color.blue) / 255.0,
-            alpha: 1.0
-        )
-    }
-
-    private static func makeRenderer(opaque: Bool, size: CGSize = canvasSize) -> UIGraphicsImageRenderer {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1.0
-        format.opaque = opaque
-        return UIGraphicsImageRenderer(size: size, format: format)
-    }
-
-    /// Estrae byte RGBA non premoltiplicati da una `UIImage` (con `scale = 1.0`).
-    private static func toRawImage(_ image: UIImage) throws -> RawImage {
-        guard let cgImage = image.cgImage else {
-            throw WatchfaceCompilerError.invalidImageDimensions(width: 0, height: 0)
-        }
-        let width = cgImage.width
-        let height = cgImage.height
-        let bytesPerRow = width * 4
-        var buffer = [UInt8](repeating: 0, count: bytesPerRow * height)
-        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-
-        guard let context = CGContext(
-            data: &buffer,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: bytesPerRow,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: bitmapInfo
-        ) else {
-            throw WatchfaceCompilerError.invalidImageDimensions(width: width, height: height)
-        }
-
-        context.clear(CGRect(x: 0, y: 0, width: width, height: height))
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-        // Un-premultiply RGB per evitare aloni scuri sui bordi anti-aliased dei caratteri.
-        var i = 0
-        while i + 3 < buffer.count {
-            let a = Int(buffer[i + 3])
-            if a > 0 && a < 255 {
-                buffer[i] = UInt8(min(255, (Int(buffer[i]) * 255 + a / 2) / a))
-                buffer[i + 1] = UInt8(min(255, (Int(buffer[i + 1]) * 255 + a / 2) / a))
-                buffer[i + 2] = UInt8(min(255, (Int(buffer[i + 2]) * 255 + a / 2) / a))
-            } else if a == 0 {
-                buffer[i] = 0
-                buffer[i + 1] = 0
-                buffer[i + 2] = 0
+        if design.timeLayout == .analog || design.timeLayout == .hybrid {
+            let dia = 186
+            let dial = WatchfacePartRenderers.renderDialImage(diameter: dia, primary: hrColor, accent: accent, includeMinor: !isAOD)
+            dial.draw(in: CGRect(x: (canvasWidth - dia) / 2, y: design.timeY - dia / 2, width: dia, height: dia))
+            if design.timeLayout == .hybrid {
+                let miniFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: min(30, max(20, design.timeSize)))
+                drawCenteredText("10\(design.timeSeparator.rawValue)09", font: miniFont, color: hrColor, centerY: CGFloat(design.timeY + 44), shadow: shadow, in: cg)
             }
-            i += 4
+            let cx = CGFloat(canvasWidth) / 2
+            let cy = CGFloat(design.timeY)
+            drawPreviewHand(center: CGPoint(x: cx, y: cy), length: 50, width: 7, angleDegrees: 304.5, color: hrColor, in: cg)
+            drawPreviewHand(center: CGPoint(x: cx, y: cy), length: 74, width: 5, angleDegrees: 54.0, color: hrColor, in: cg)
+            if design.showSeconds && !isAOD {
+                drawPreviewHand(center: CGPoint(x: cx, y: cy), length: 80, width: 2, angleDegrees: 210.0, color: accent, in: cg)
+            }
+            return
         }
 
-        return try RawImage(width: width, height: height, rgba: buffer)
+        let font = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: design.timeSize)
+        if design.timeLayout == .stacked {
+            let lineH = ("0" as NSString).size(withAttributes: [.font: font]).height
+            drawCenteredText("10", font: font, color: hrColor, centerY: CGFloat(design.timeY) - lineH * 0.52, shadow: shadow, in: cg)
+            drawCenteredText("09", font: font, color: minColor, centerY: CGFloat(design.timeY) + lineH * 0.52, shadow: shadow, in: cg)
+            return
+        }
+
+        let sep = design.timeSeparator.rawValue
+        let text = "10\(sep)09"
+        let fullAttr = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: hrColor])
+        if design.minuteColor != nil, let sepRange = text.range(of: sep) {
+            let start = text.distance(from: text.startIndex, to: sepRange.upperBound)
+            fullAttr.addAttribute(.foregroundColor, value: minColor, range: NSRange(location: start, length: text.count - start))
+        }
+
+        let mainSize = fullAttr.size()
+        let secSize: CGSize
+        let secAttr: NSAttributedString?
+        if design.showSeconds && !isAOD {
+            let secFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: design.fontWeight, size: max(14, Int(Double(design.timeSize) * 0.56)))
+            let attr = NSAttributedString(string: "42", attributes: [.font: secFont, .foregroundColor: accent])
+            secAttr = attr
+            secSize = attr.size()
+        } else {
+            secAttr = nil
+            secSize = .zero
+        }
+        let totalW = mainSize.width + (secAttr != nil ? secSize.width + 4 : 0)
+        let startX = (canvasSize.width - totalW) / 2
+        cg.saveGState()
+        if shadow {
+            cg.setShadow(offset: CGSize(width: 0, height: 1), blur: 3, color: UIColor.black.withAlphaComponent(0.75).cgColor)
+        }
+        fullAttr.draw(at: CGPoint(x: startX, y: CGFloat(design.timeY) - mainSize.height / 2))
+        if let secAttr {
+            secAttr.draw(at: CGPoint(x: startX + mainSize.width + 4, y: CGFloat(design.timeY) + mainSize.height / 2 - secSize.height - 3))
+        }
+        cg.restoreGState()
+        if design.use12Hour && design.showAmPm && !isAOD {
+            let apFont = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: max(10, Int(Double(design.timeSize) * 0.24)))
+            drawCenteredText("AM", font: apFont, color: accent, centerY: CGFloat(design.timeY) + mainSize.height / 2 + 8, shadow: shadow, in: cg)
+        }
+    }
+
+    private static func drawPreviewHand(center: CGPoint, length: CGFloat, width: CGFloat, angleDegrees: CGFloat, color: UIColor, in cg: CGContext) {
+        cg.saveGState()
+        cg.translateBy(x: center.x, y: center.y)
+        cg.rotate(by: angleDegrees * .pi / 180.0)
+        cg.setFillColor(color.cgColor)
+        cg.addPath(UIBezierPath(roundedRect: CGRect(x: -width / 2, y: -length, width: width, height: length + 10), cornerRadius: width / 2).cgPath)
+        cg.fillPath()
+        let hubR = max(3, width * 0.85)
+        cg.fillEllipse(in: CGRect(x: -hubR, y: -hubR, width: hubR * 2, height: hubR * 2))
+        cg.restoreGState()
+    }
+
+    private static func drawPreviewStatusIcons(design: WatchfaceDesign, in cg: CGContext) {
+        var drawers: [(CGContext, CGRect, UIColor) -> Void] = []
+        if design.showBluetoothOffIcon { drawers.append(WatchfaceIconPainter.drawBluetoothOff) }
+        if design.showDndIcon { drawers.append(WatchfaceIconPainter.drawDndMoon) }
+        if design.showLockIcon { drawers.append(WatchfaceIconPainter.drawLock) }
+        guard !drawers.isEmpty else { return }
+        let s = 15
+        let gap = 8
+        let totalW = drawers.count * s + (drawers.count - 1) * gap
+        var x = (canvasWidth - totalW) / 2
+        let color = WatchfacePartRenderers.uiColor(design.statusColor)
+        for drawFn in drawers {
+            drawFn(cg, CGRect(x: x, y: design.statusY - s / 2, width: s, height: s), color)
+            x += s + gap
+        }
+    }
+
+    private static func drawPreviewSlot(_ slot: WatchfaceMetricSlot, design: WatchfaceDesign, in cg: CGContext) {
+        let color = WatchfacePartRenderers.uiColor(slot.color)
+        if slot.kind == .weather {
+            let s = max(20, min(52, slot.size))
+            WatchfaceIconPainter.drawWeather(code: 1, in: cg, rect: CGRect(x: slot.x - s / 2, y: slot.y - s / 2, width: s, height: s), tint: nil)
+            return
+        }
+        if slot.style == .ring && slot.kind.supportsProgressGraphic {
+            let d = max(42, min(76, slot.size))
+            let thick = max(4.0, CGFloat(d) * 0.10)
+            let center = CGPoint(x: slot.x, y: slot.y)
+            let radius = (CGFloat(d) - thick) / 2 - 1
+            cg.saveGState()
+            cg.setLineWidth(thick)
+            cg.setLineCap(.round)
+            cg.setStrokeColor(color.withAlphaComponent(0.22).cgColor)
+            cg.addArc(center: center, radius: radius, startAngle: 0, endAngle: .pi * 2, clockwise: false)
+            cg.strokePath()
+            cg.setStrokeColor(color.cgColor)
+            cg.addArc(center: center, radius: radius, startAngle: -.pi / 2, endAngle: -.pi / 2 + .pi * 2 * CGFloat(slot.kind.sampleProgressFraction), clockwise: false)
+            cg.strokePath()
+            cg.restoreGState()
+
+            let iconS = max(12, Int(Double(d) * 0.28))
+            WatchfaceIconPainter.drawMetric(slot.kind, in: cg, rect: CGRect(x: slot.x - iconS / 2, y: slot.y - iconS - 1, width: iconS, height: iconS), color: color)
+            let font = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: max(10, Int(Double(d) * 0.24)))
+            drawTextAtCenter(slot.kind.sampleValueText, font: font, color: color, center: CGPoint(x: slot.x, y: slot.y + 8), shadow: design.textShadow, in: cg)
+            return
+        }
+        if slot.style == .bar && slot.kind.supportsProgressGraphic {
+            let barW = 148
+            let barH = 8
+            cg.setFillColor(color.withAlphaComponent(0.22).cgColor)
+            cg.addPath(UIBezierPath(roundedRect: CGRect(x: slot.x - barW / 2, y: slot.y + 6, width: barW, height: barH), cornerRadius: 4).cgPath)
+            cg.fillPath()
+            let fillW = max(CGFloat(barH), CGFloat(barW) * CGFloat(slot.kind.sampleProgressFraction))
+            cg.setFillColor(color.cgColor)
+            cg.addPath(UIBezierPath(roundedRect: CGRect(x: CGFloat(slot.x - barW / 2), y: CGFloat(slot.y + 6), width: fillW, height: CGFloat(barH)), cornerRadius: 4).cgPath)
+            cg.fillPath()
+            WatchfaceIconPainter.drawMetric(slot.kind, in: cg, rect: CGRect(x: slot.x - barW / 2, y: slot.y - 14, width: 14, height: 14), color: color)
+            let font = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: max(13, min(18, slot.size)))
+            drawTextAtCenter(slot.kind.sampleValueText, font: font, color: color, center: CGPoint(x: slot.x, y: slot.y - 8), shadow: design.textShadow, in: cg)
+            return
+        }
+
+        let iconS = max(13, Int(Double(slot.size) * 0.78))
+        let iconW = slot.kind == .battery ? max(16, Int(Double(iconS) * 1.3)) : iconS
+        let font = WatchfacePartRenderers.resolveFont(style: design.fontStyle, weight: .semibold, size: min(26, slot.size))
+        let txtH = ("0" as NSString).size(withAttributes: [.font: font]).height
+        WatchfaceIconPainter.drawMetric(slot.kind, in: cg, rect: CGRect(x: slot.x - iconW / 2, y: slot.y - Int(txtH / 2) - iconS - 2, width: iconW, height: iconS), color: color)
+        drawTextAtCenter(slot.kind.sampleValueText, font: font, color: color, center: CGPoint(x: slot.x, y: slot.y), shadow: design.textShadow, in: cg)
+    }
+
+    private static func drawCenteredText(_ text: String, font: UIFont, color: UIColor, centerY: CGFloat, shadow: Bool, in cg: CGContext) {
+        drawTextAtCenter(text, font: font, color: color, center: CGPoint(x: canvasSize.width / 2, y: centerY), shadow: shadow, in: cg)
+    }
+
+    private static func drawTextAtCenter(_ text: String, font: UIFont, color: UIColor, center: CGPoint, shadow: Bool, in cg: CGContext) {
+        cg.saveGState()
+        if shadow {
+            cg.setShadow(offset: CGSize(width: 0, height: 1), blur: 3, color: UIColor.black.withAlphaComponent(0.75).cgColor)
+        }
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+        let sz = (text as NSString).size(withAttributes: attrs)
+        (text as NSString).draw(at: CGPoint(x: center.x - sz.width / 2, y: center.y - sz.height / 2), withAttributes: attrs)
+        cg.restoreGState()
     }
 }

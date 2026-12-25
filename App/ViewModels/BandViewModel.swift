@@ -8,6 +8,7 @@ import UIKit
 final class BandViewModel: ObservableObject {
     let bluetooth = CoreBluetoothManager()
     private let keychain = KeychainStore()
+    private let designLibrary = DesignLibraryStore()
     private var session: XiaomiSession?
     private var cancellables = Set<AnyCancellable>()
 
@@ -23,15 +24,21 @@ final class BandViewModel: ObservableObject {
     @Published private(set) var statusBanner: String?
     @Published private(set) var logs: [SanitizedLogEntry] = []
 
-    // Fase 2: gestione e upload watchface
+    // Gestione e upload watchface
     @Published private(set) var selectedWatchfaceName: String?
     @Published private(set) var selectedWatchfaceInfo: WatchfaceFileInfo?
     private var selectedWatchfaceData: Data?
     @Published private(set) var installedWatchfaces: [InstalledWatchface] = []
     @Published private(set) var uploadProgress: WatchfaceUploadProgress?
 
+    // Libreria locale design (solo template grafici non sensibili)
+    @Published private(set) var savedDesigns: [SavedWatchfaceDesign] = []
+
     init() {
+        Self.cleanupTemporaryExports()
         hasSavedAuthKey = keychain.hasAuthKey()
+        savedDesigns = designLibrary.loadAll()
+
         bluetooth.objectWillChange
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
@@ -64,17 +71,21 @@ final class BandViewModel: ObservableObject {
     }
 
     var isAuthenticated: Bool {
-        if case .authenticated = sessionPhase { return true }
-        if case .preparingWatchface = sessionPhase { return true }
-        if case .uploadingWatchface = sessionPhase { return true }
-        if case .verifyingWatchface = sessionPhase { return true }
-        if case .activatingWatchface = sessionPhase { return true }
-        return false
+        switch sessionPhase {
+        case .authenticated, .preparingWatchface, .uploadingWatchface, .verifyingWatchface, .activatingWatchface:
+            return true
+        default:
+            return false
+        }
     }
 
     func refreshDevices() {
         statusBanner = nil
         bluetooth.refreshDevices()
+    }
+
+    func clearAuthKeyDraft() {
+        authKeyInput = ""
     }
 
     func saveAuthKey() {
@@ -86,7 +97,7 @@ final class BandViewModel: ObservableObject {
             try keychain.saveAuthKey(parsed)
             authKeyInput = ""
             hasSavedAuthKey = true
-            statusBanner = "Auth Key salvata nel Keychain iOS."
+            statusBanner = "Auth Key salvata nel Keychain cifrato di iOS."
             appendLog(SanitizedLogEntry(message: "Auth Key aggiornata nel Keychain (contenuto non registrato)"))
         } catch {
             statusBanner = error.localizedDescription
@@ -97,6 +108,7 @@ final class BandViewModel: ObservableObject {
     func deleteAuthKey() {
         do {
             try keychain.deleteAuthKey()
+            authKeyInput = ""
             hasSavedAuthKey = false
             statusBanner = "Auth Key rimossa dal Keychain."
             appendLog(SanitizedLogEntry(message: "Auth Key eliminata dal Keychain"))
@@ -104,6 +116,42 @@ final class BandViewModel: ObservableObject {
             statusBanner = error.localizedDescription
         }
     }
+
+    // MARK: - Libreria Design (solo grafica non sensibile)
+
+    func saveDesignToLibrary(design: WatchfaceDesign, photo: UIImage?) {
+        do {
+            savedDesigns = try designLibrary.save(design: design, photo: photo)
+            statusBanner = "Design \"\(design.title)\" salvato sul dispositivo."
+        } catch {
+            statusBanner = "Salvataggio design fallito: \(error.localizedDescription)"
+        }
+    }
+
+    func loadPhotoForDesign(_ saved: SavedWatchfaceDesign) -> UIImage? {
+        designLibrary.loadPhoto(filename: saved.photoFilename)
+    }
+
+    func deleteSavedDesign(id: UUID) {
+        do {
+            savedDesigns = try designLibrary.delete(id: id)
+            statusBanner = "Design eliminato."
+        } catch {
+            statusBanner = "Eliminazione fallita: \(error.localizedDescription)"
+        }
+    }
+
+    func clearAllLocalDesigns() {
+        do {
+            try designLibrary.deleteAll()
+            savedDesigns = []
+            statusBanner = "Tutti i design locali sono stati eliminati."
+        } catch {
+            statusBanner = "Pulizia libreria fallita: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Connessione & Sessione BLE
 
     func inspectGATT(device: DiscoveredDevice) {
         guard !isBusy else { return }
@@ -122,7 +170,7 @@ final class BandViewModel: ObservableObject {
                 if bluetooth.hasRequiredV2Characteristics {
                     statusBanner = "Trovate caratteristiche BLE V2 (005E/005F) sotto FE95."
                 } else {
-                    statusBanner = "Connesso: verifica gli UUID scoperti nella sezione Diagnostica."
+                    statusBanner = "Connesso: controlla gli UUID in Impostazioni → Diagnostica."
                 }
             } catch {
                 statusBanner = error.localizedDescription
@@ -144,7 +192,7 @@ final class BandViewModel: ObservableObject {
             defer { isBusy = false }
             do {
                 guard let key = try keychain.loadAuthKey() else {
-                    statusBanner = "Salva prima la Auth Key nel Keychain."
+                    statusBanner = "Configura prima la Auth Key nella scheda Impostazioni."
                     return
                 }
                 try await bluetooth.connectAndInspect(deviceID: device.id)
@@ -161,7 +209,7 @@ final class BandViewModel: ObservableObject {
                 deviceInfo = result.0
                 battery = result.1
                 sessionPhase = activeSession.phase
-                statusBanner = "Autenticazione riuscita e batteria letta."
+                statusBanner = "Connesso e autenticato!"
 
                 if let faces = try? await activeSession.listWatchfaces() {
                     installedWatchfaces = faces
@@ -178,7 +226,6 @@ final class BandViewModel: ObservableObject {
         guard !isBusy, let activeSession = session else { return }
         isBusy = true
         statusBanner = nil
-
         Task {
             defer { isBusy = false }
             do {
@@ -189,6 +236,8 @@ final class BandViewModel: ObservableObject {
             }
         }
     }
+
+    // MARK: - Gestione & Installazione Watchface
 
     func handleImportedWatchface(result: Result<[URL], Error>) {
         switch result {
@@ -251,7 +300,7 @@ final class BandViewModel: ObservableObject {
                 installedWatchfaces = updated
                 sessionPhase = activeSession.phase
                 uploadProgress = nil
-                statusBanner = "Watchface installata e verificata sul Band!"
+                statusBanner = "Watchface installata e attiva sul Band!"
             } catch {
                 sessionPhase = activeSession.phase
                 uploadProgress = nil
@@ -318,6 +367,7 @@ final class BandViewModel: ObservableObject {
         statusBanner = "Disconnesso."
     }
 
+    /// Report sanitizzato: NON include mai Auth Key, seriale del dispositivo o dati personali.
     func copyDiagnosticReport() {
         var lines: [String] = []
         lines.append("=== Band11Face Diagnostica ===")
@@ -352,13 +402,22 @@ final class BandViewModel: ObservableObject {
             lines.append("\(formatter.string(from: entry.timestamp)) \(entry.message)")
         }
         UIPasteboard.general.string = lines.joined(separator: "\n")
-        statusBanner = "Report diagnostico copiato negli appunti (nessuna chiave inclusa)."
+        statusBanner = "Report diagnostico copiato (nessuna chiave o seriale incluso)."
     }
 
     private func appendLog(_ entry: SanitizedLogEntry) {
         logs.append(entry)
         if logs.count > 250 {
             logs.removeFirst(logs.count - 250)
+        }
+    }
+
+    private static func cleanupTemporaryExports() {
+        let fm = FileManager.default
+        let temp = fm.temporaryDirectory
+        guard let urls = try? fm.contentsOfDirectory(at: temp, includingPropertiesForKeys: nil) else { return }
+        for url in urls where url.lastPathComponent.hasPrefix("band11_") && url.pathExtension == "bin" {
+            try? fm.removeItem(at: url)
         }
     }
 }
