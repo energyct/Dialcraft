@@ -532,7 +532,9 @@ extension CoreBluetoothManager: CBCentralManagerDelegate {
         let detail = error?.localizedDescription ?? "disconnesso dal dispositivo"
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let wasActive = self.activePeripheral?.identifier == peripheral.identifier
+            // Ignora la notifica didDisconnectPeripheral tardiva di una cancellazione intenzionale
+            // mentre stiamo gia' aprendo una nuova connessione verso lo stesso UUID.
+            let wasActive = self.isConnected && self.activePeripheral?.identifier == peripheral.identifier
             if wasActive {
                 self.isConnected = false
                 self.connectedDeviceName = nil

@@ -62,6 +62,7 @@ extension XiaomiSession {
         isOperating = true
         defer {
             onMassPartAcked = nil
+            activePatienceOverride = nil
             isAwaitingInstallResult = false
             bufferedInstallResult = nil
             isOperating = false
@@ -188,6 +189,14 @@ extension XiaomiSession {
         _ parts: [Data],
         onProgress: ((WatchfaceUploadProgress) -> Void)?
     ) async throws {
+        // Su watchface grandi il Band puo' mettere in pausa gli ACK durante la scrittura su flash.
+        // Rispetta il sendTimeoutMs negoziato da L1 (10-15s) per l'intero trasferimento MASS.
+        if patience >= 3.0 {
+            let negotiatedSecs = Double(negotiatedSendTimeoutMs ?? 12_000) / 1000.0
+            activePatienceOverride = max(patience, min(15.0, max(10.0, negotiatedSecs)))
+        }
+        defer { activePatienceOverride = nil }
+
         let total = parts.count
         var highestAcked = 0
         var lastShownPercent = -1
@@ -221,7 +230,7 @@ extension XiaomiSession {
             try await sendDataFrame(l2Data: l2, partNumber: partNumber)
         }
 
-        let drainTimeout = max(10.0, patience * Double(maxRetries + 2))
+        let drainTimeout = max(10.0, effectivePatience * Double(maxRetries + 2))
         try await waitForInFlightDrain(timeoutSeconds: drainTimeout)
         onMassPartAcked = nil
         phase = .uploadingWatchface(99)

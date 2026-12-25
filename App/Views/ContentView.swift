@@ -11,6 +11,7 @@ struct ContentView: View {
         NavigationStack {
             List {
                 reminderSection
+                editorEntrySection
                 statusSection
                 watchfaceInstallSection
                 installedWatchfacesSection
@@ -18,7 +19,7 @@ struct ContentView: View {
                 authKeySection
                 diagnosticsSection
             }
-            .navigationTitle("Band11Face · Fase 2")
+            .navigationTitle("Band11Face · Fase 3")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if viewModel.bluetooth.isConnected {
@@ -52,6 +53,20 @@ struct ContentView: View {
                     .font(.footnote)
                     .foregroundColor(.primary)
             }
+        }
+    }
+
+    private var editorEntrySection: some View {
+        Section("Editor Watchface (Fase 3)") {
+            NavigationLink {
+                EditorView(viewModel: viewModel)
+            } label: {
+                Label("Crea watchface personalizzata (212×520)", systemImage: "paintbrush.pointed.fill")
+                    .font(.headline)
+            }
+            Text("Scegli sfondo, ora, data, passi e batteria con anteprima alla risoluzione esatta del Band 11.")
+                .font(.caption)
+                .foregroundColor(.secondary)
         }
     }
 

@@ -219,6 +219,21 @@ final class BandViewModel: ObservableObject {
         }
     }
 
+    func recordCompiledWatchface(_ artifact: CompiledWatchfaceArtifact) {
+        selectedWatchfaceName = "\(artifact.info.title) (Editor)"
+        selectedWatchfaceInfo = artifact.info
+        selectedWatchfaceData = artifact.data
+        uploadProgress = nil
+        let kb = Double(artifact.info.fileSize) / 1024.0
+        statusBanner = String(format: "Watchface compilata: %@ (ID %@, %.1f KB).", artifact.info.title, artifact.info.id, kb)
+        appendLog(SanitizedLogEntry(message: "Editor compilato: id=\(artifact.info.id), size=\(artifact.info.fileSize) B"))
+    }
+
+    func installCompiledWatchface(_ artifact: CompiledWatchfaceArtifact) {
+        recordCompiledWatchface(artifact)
+        installSelectedWatchface()
+    }
+
     func installSelectedWatchface() {
         guard !isBusy, let data = selectedWatchfaceData, let activeSession = session else { return }
         isBusy = true

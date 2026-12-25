@@ -45,6 +45,8 @@ public final class XiaomiSession {
     private var expectedRxSeq: UInt8?
     var effectiveWindow = 4
     var negotiatedMPS: Int = Int(XiaomiConstants.l1DefaultMPS)
+    var negotiatedSendTimeoutMs: UInt16?
+    var activePatienceOverride: TimeInterval?
     private var lastNakSeq: UInt8?
     private var lastNakTime: Date?
     private var retransmitTask: Task<Void, Never>?
@@ -80,6 +82,10 @@ public final class XiaomiSession {
     public internal(set) var lastDeviceInfo: DeviceInfo?
     public internal(set) var lastBattery: DeviceBattery?
     public internal(set) var lastInstalledWatchfaces: [InstalledWatchface] = []
+
+    var effectivePatience: TimeInterval {
+        activePatienceOverride ?? patience
+    }
 
     public init(
         transport: BLETransport,
@@ -377,7 +383,10 @@ public final class XiaomiSession {
             let localCap = SarLinkParams.ble(maxWriteLength: transport.maxWriteLength).txWin
             effectiveWindow = max(1, min(Int(bandWin), localCap))
         }
-        log("Ricevuto L1 session config opcode=\(config.opcode)")
+        if let sendTimeoutMs = config.sendTimeoutMs, sendTimeoutMs > 0 {
+            negotiatedSendTimeoutMs = sendTimeoutMs
+        }
+        log("Ricevuto L1 session config opcode=\(config.opcode), timeoutMs=\(config.sendTimeoutMs.map(String.init) ?? "none")")
         if config.opcode == L1SessionConfig.opcodeStartResponse {
             resolveSessionWaiter(with: .success(()))
         }
@@ -565,7 +574,7 @@ public final class XiaomiSession {
         let now = Date()
         if lastNakSeq == expectedSeq,
            let lastNakTime,
-           now.timeIntervalSince(lastNakTime) < (patience / 4.0) {
+           now.timeIntervalSince(lastNakTime) < (effectivePatience / 4.0) {
             return
         }
         lastNakSeq = expectedSeq
@@ -588,7 +597,7 @@ public final class XiaomiSession {
     private func checkRetransmissions() {
         guard !inFlight.isEmpty else { return }
         let elapsed = Date().timeIntervalSince(inFlight[0].sentAt)
-        guard elapsed >= patience else { return }
+        guard elapsed >= effectivePatience else { return }
 
         if inFlight[0].retries >= maxRetries {
             let err = SessionError.timeout("conferma ACK per frame \(inFlight[0].seq)")
@@ -738,6 +747,8 @@ public final class XiaomiSession {
         expectedRxSeq = nil
         lastNakSeq = nil
         lastNakTime = nil
+        negotiatedSendTimeoutMs = nil
+        activePatienceOverride = nil
         sessionKeys = nil
         encryptionInitialized = false
     }
