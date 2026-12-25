@@ -255,7 +255,13 @@ enum WatchfacePartRenderers {
         parts.append(.image(x: cx - dia / 2, y: cy - dia / 2, image: try toRawImage(dialUI)))
 
         if design.timeLayout == .hybrid {
-            var mini = design.updating(timeLayout: .horizontal, timeY: cy + 44, timeSize: min(30, max(20, design.timeSize)), showSeconds: false, showAmPm: false)
+            var mini = design.updating(
+                timeLayout: .horizontal,
+                showAmPm: false,
+                showSeconds: false,
+                timeY: cy + 44,
+                timeSize: min(30, max(20, design.timeSize))
+            )
             if isAOD { mini = mini.updating(blinkSeparator: false) }
             try appendDigitalTime(design: mini, isAOD: isAOD, colorScale: colorScale, into: &parts)
         }
@@ -558,9 +564,19 @@ enum WatchfacePartRenderers {
     }
 
     private static func makeProgressValues(min lo: Int, max hi: Int, steps: Int) -> [Int32] {
-        (0...steps).map { i in
-            if i == 0 { return Int32(Swift.min(0, lo)) }
-            return Int32(ceil(Double(lo) + Double(hi - lo) * Double(i) / Double(steps) - 1e-6))
+        var values: [Int32] = []
+        values.reserveCapacity(steps + 1)
+        let loDouble = Double(lo)
+        let spanDouble = Double(hi - lo)
+        let stepsDouble = Double(steps)
+        for i in 0...steps {
+            if i == 0 {
+                values.append(Int32(Swift.min(0, lo)))
+            } else {
+                let raw = loDouble + (spanDouble * Double(i)) / stepsDouble - 1e-6
+                values.append(Int32(ceil(raw)))
+            }
         }
+        return values
     }
 }
