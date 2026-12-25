@@ -1,0 +1,12 @@
+.DS_Store
+build/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+.swiftpm/
+.build/
+*.ipa
+*.p12
+*.mobileprovision
+*.key
+.env
