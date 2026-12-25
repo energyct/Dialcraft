@@ -6,7 +6,7 @@ body:
     id: summary
     attributes:
       label: Feature summary
-      description: What would you like Band11Face to do?
+      description: What would you like Dialcraft to do?
     validations:
       required: true
   - type: textarea

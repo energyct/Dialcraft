@@ -1,6 +1,6 @@
 import Foundation
 
-/// Configurazione immutabile completa di una watchface creata nell'editor Band11Face.
+/// Configurazione immutabile completa di una watchface creata nell'editor Dialcraft.
 /// Risoluzione target: Xiaomi Smart Band 11 (`212 x 520`, capsule `R = 106 px`).
 public struct WatchfaceDesign: Equatable, Codable, Sendable {
     public static let width = XiaomiConstants.band11Width
@@ -162,7 +162,7 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
 
     public func normalized() -> WatchfaceDesign {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let safeTitle = trimmedTitle.isEmpty ? "Band11 Custom" : trimmedTitle
+        let safeTitle = trimmedTitle.isEmpty ? "Dialcraft Custom" : trimmedTitle
         let safeLabel = String(customLabel.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20))
 
         var normalizedSlots: [WatchfaceMetricSlot] = (0..<4).map { idx in

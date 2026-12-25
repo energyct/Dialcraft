@@ -20,7 +20,7 @@ struct HomeHeroCard: View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("BAND11FACE STUDIO")
+                    Text("DIALCRAFT · BAND 11")
                         .font(.caption2.weight(.bold))
                         .foregroundColor(.cyan.opacity(0.9))
                         .tracking(1.0)

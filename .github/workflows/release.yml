@@ -50,8 +50,8 @@ jobs:
       - name: Build unsigned iOS app
         run: >-
           xcodebuild
-          -project Band11Face.xcodeproj
-          -scheme Band11Face
+          -project Dialcraft.xcodeproj
+          -scheme Dialcraft
           -configuration Release
           -sdk iphoneos
           -destination 'generic/platform=iOS'
@@ -64,9 +64,9 @@ jobs:
       - name: Package IPA and SHA-256 checksum
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
-          IPA_NAME="Band11Face-${TAG}-unsigned.ipa"
+          IPA_NAME="Dialcraft-${TAG}-unsigned.ipa"
           mkdir -p build/Payload
-          cp -R build/DerivedData/Build/Products/Release-iphoneos/Band11Face.app build/Payload/
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Dialcraft.app build/Payload/
           cd build
           zip -qry "${IPA_NAME}" Payload
           shasum -a 256 "${IPA_NAME}" > "${IPA_NAME}.sha256"
@@ -76,12 +76,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
-          IPA_PATH="build/Band11Face-${TAG}-unsigned.ipa"
+          IPA_PATH="build/Dialcraft-${TAG}-unsigned.ipa"
           SHA_PATH="${IPA_PATH}.sha256"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${IPA_PATH}" "${SHA_PATH}" --clobber
           else
             gh release create "${TAG}" "${IPA_PATH}" "${SHA_PATH}" \
-              --title "Band11Face ${TAG}" \
+              --title "Dialcraft ${TAG}" \
               --generate-notes
           fi

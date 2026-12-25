@@ -55,7 +55,7 @@ struct EditorView: View {
                 }
             }
         }
-        .navigationTitle("Band11Face Studio")
+        .navigationTitle("Dialcraft Studio")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {

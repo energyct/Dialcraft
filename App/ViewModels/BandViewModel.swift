@@ -401,7 +401,7 @@ final class BandViewModel: ObservableObject {
     /// Report sanitizzato: NON include mai Auth Key, seriale del dispositivo o dati personali.
     func copyDiagnosticReport() {
         var lines: [String] = []
-        lines.append("=== Band11Face Diagnostica ===")
+        lines.append("=== Dialcraft Diagnostica ===")
         lines.append("Bluetooth state: \(bluetooth.bluetoothState.rawValue)")
         lines.append("Connesso: \(bluetooth.isConnected ? "si" : "no")")
         if let name = bluetooth.connectedDeviceName {

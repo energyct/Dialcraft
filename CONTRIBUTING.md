@@ -1,6 +1,6 @@
-# Contributing to Band11Face
+# Contributing to Dialcraft
 
-Thank you for your interest in contributing to **Band11Face**! Please read these guidelines carefully before opening an issue or pull request.
+Thank you for your interest in contributing to **Dialcraft** (watchface studio for Xiaomi Smart Band 11)! Please read these guidelines carefully before opening an issue or pull request.
 
 ## Core Rules (Non-Negotiable)
 
@@ -28,7 +28,7 @@ To generate the full iOS Xcode project (requires [XcodeGen](https://github.com/y
 
 ```bash
 xcodegen generate
-open Band11Face.xcodeproj
+open Dialcraft.xcodeproj
 ```
 
 ## Pull Request Process
@@ -39,4 +39,4 @@ open Band11Face.xcodeproj
 4. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
 5. Fill out the pull request checklist completely.
 
-By contributing to Band11Face, you agree that your contributions will be licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see [LICENSE](LICENSE)).
+By contributing to Dialcraft, you agree that your contributions will be licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see [LICENSE](LICENSE)).

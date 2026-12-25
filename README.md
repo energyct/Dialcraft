@@ -1,15 +1,15 @@
 <div align="center">
-  <img src="App/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="Band11Face App Icon" width="120" height="120" />
+  <img src="App/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="Dialcraft App Icon" width="120" height="120" />
 
-  <h1>Band11Face</h1>
+  <h1>Dialcraft</h1>
 
   <p>
-    <strong>An open-source, 100% offline iOS studio to design, compile, and install custom watchfaces on Xiaomi Smart Band 11.</strong>
+    <strong>Dialcraft: watchface studio for Xiaomi Smart Band 11</strong> — an open-source, 100% offline iOS app to design, compile, and install custom watchfaces.
   </p>
 
   <p>
-    <a href="https://github.com/energyct/Band11Face/actions/workflows/build-ios.yml">
-      <img src="https://github.com/energyct/Band11Face/actions/workflows/build-ios.yml/badge.svg" alt="Build iOS" />
+    <a href="https://github.com/energyct/Dialcraft/actions/workflows/build-ios.yml">
+      <img src="https://github.com/energyct/Dialcraft/actions/workflows/build-ios.yml/badge.svg" alt="Build iOS" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License: AGPL-3.0" />
@@ -81,7 +81,7 @@
 | **iOS Requirement** | iOS `16.0+` (no jailbreak required) |
 | **Dependencies** | Apple SDK frameworks only — zero external Swift packages |
 
-> **Verified end-to-end on real hardware**: BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Band11Face.
+> **Verified end-to-end on real hardware**: BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Dialcraft.
 
 ---
 
@@ -89,7 +89,7 @@
 
 ### Option A — Install Prebuilt `.ipa` (No Mac Required)
 
-1. Download the latest **`Band11Face-*-unsigned.ipa`** from [**Releases**](https://github.com/energyct/Band11Face/releases) (or download `Band11Face-unsigned-ipa` from the latest green [**GitHub Actions**](https://github.com/energyct/Band11Face/actions/workflows/build-ios.yml) run).
+1. Download the latest **`Dialcraft-*-unsigned.ipa`** from [**Releases**](https://github.com/energyct/Dialcraft/releases) (or download `Dialcraft-unsigned-ipa` from the latest green [**GitHub Actions**](https://github.com/energyct/Dialcraft/actions/workflows/build-ios.yml) run).
 2. Sideload the `.ipa` onto your iPhone using a standard sideloading tool:
    - [Sideloadly](https://sideloadly.io/) (Windows / macOS)
    - [SideStore](https://sidestore.io/) or [AltStore](https://altstore.io/)
@@ -101,10 +101,10 @@
 Requires Xcode 15+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
-git clone https://github.com/energyct/Band11Face.git
-cd Band11Face
+git clone https://github.com/energyct/Dialcraft.git
+cd Dialcraft
 xcodegen generate
-open Band11Face.xcodeproj
+open Dialcraft.xcodeproj
 ```
 
 Select your signing team in Xcode, choose your iPhone, and run (`Cmd + R`).
@@ -114,9 +114,9 @@ Select your signing team in Xcode, choose your iPhone, and run (`Cmd + R`).
 ## Getting Started & Auth Key
 
 1. **Retrieve your Xiaomi BLE Auth Key** (16 bytes / 32 hex characters).
-   - Band11Face **never asks for your Xiaomi password** and never connects to Xiaomi servers.
+   - Dialcraft **never asks for your Xiaomi password** and never connects to Xiaomi servers.
    - Use standard open-source community tools/guides such as [Gadgetbridge's Xiaomi pairing documentation](https://gadgetbridge.org/basics/pairing/xiaomi-auth-key/) or [huami-token](https://codeberg.org/argrento/huami-token) locally to obtain your own key.
-2. Open **Band11Face → Settings → Auth Key** and paste the 32-character hex key (with or without `0x`). It is stored strictly in your iPhone's hardware-backed Keychain.
+2. Open **Dialcraft → Settings → Auth Key** and paste the 32-character hex key (with or without `0x`). It is stored strictly in your iPhone's hardware-backed Keychain.
 3. **Force-close the official Mi Fitness app** (swipe up from the app switcher) — iOS does not allow two apps to share the Band's BLE session simultaneously.
 4. Go to **My Band → Search for Band → Connect & Authenticate**.
 5. Create a watchface in **Create** or import a `.bin` / `.face` file directly from **Home**, then tap **Install on Band**.
@@ -126,7 +126,7 @@ Select your signing team in Xcode, choose your iPhone, and run (`Cmd + R`).
 ## Architecture & Protocol Stack
 
 ```text
-Band11Face/
+Dialcraft/
 ├── BandKit/                        # Standalone pure-Swift package (macOS-testable)
 │   ├── Sources/BandKit/
 │   │   ├── Compiler/               # RLE4Encoder, WatchfaceContainerBuilder, WatchfaceDesign
@@ -187,7 +187,7 @@ Contributions are welcome! Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and 
 
 ## Acknowledgments
 
-Band11Face is an independent clean-room implementation. No code or graphical assets were decompiled or copied from proprietary applications. Protocol and container documentation were studied from the following open-source projects:
+Dialcraft is an independent clean-room implementation. No code or graphical assets were decompiled or copied from proprietary applications. Protocol and container documentation were studied from the following open-source projects:
 
 - [**Gadgetbridge**](https://codeberg.org/Freeyourgadget/Gadgetbridge) — AGPL-3.0-or-later
 - [**Aem2512/Facet**](https://github.com/Aem2512/Facet) — GPL-3.0 / `link` AGPL-3.0-or-later
@@ -200,4 +200,4 @@ Band11Face is an independent clean-room implementation. No code or graphical ass
 
 Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [`LICENSE`](LICENSE) for the full text.
 
-*Band11Face is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Xiaomi Inc. All product names, logos, and brands are property of their respective owners and are used strictly for compatibility identification.*
+*Dialcraft is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Xiaomi Inc. All product names, logos, and brands are property of their respective owners and are used strictly for compatibility identification.*

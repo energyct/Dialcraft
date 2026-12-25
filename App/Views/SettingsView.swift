@@ -67,9 +67,9 @@ struct SettingsView: View {
                         .foregroundColor(.white)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Band11Face Studio")
+                    Text("Dialcraft")
                         .font(.headline)
-                    Text("Versione \(appVersion)")
+                    Text("Watchface per Band 11 · v\(appVersion)")
                         .font(.caption.monospaced())
                         .foregroundColor(.secondary)
                     StatusPill(text: "100% LOCALE · OFFLINE", color: .green, icon: "lock.fill")

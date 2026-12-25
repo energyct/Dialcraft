@@ -270,7 +270,7 @@ public final class XiaomiSession {
 
         let companionPlain = WearMessages.encodeCompanionDevice(
             type: companionType,
-            deviceName: "Band11Face"
+            deviceName: "Dialcraft"
         )
         let ccmNonce = try XiaomiCrypto.buildAuthConfirmNonce(encNonce4: keys.encNonce)
         let encryptedCompanion = try XiaomiCrypto.aes128CCMEncrypt(

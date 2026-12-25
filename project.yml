@@ -1,4 +1,4 @@
-name: Band11Face
+name: Dialcraft
 options:
   bundleIdPrefix: com.personal
   deploymentTarget:
@@ -15,7 +15,7 @@ settings:
     MARKETING_VERSION: "1.2.0"
     CURRENT_PROJECT_VERSION: "6"
 targets:
-  Band11Face:
+  Dialcraft:
     type: application
     platform: iOS
     sources:

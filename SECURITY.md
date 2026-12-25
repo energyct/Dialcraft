@@ -9,7 +9,7 @@
 
 ## Security & Privacy Architecture
 
-Band11Face is engineered to minimize attack surface and keep all personal data strictly on-device:
+Dialcraft is engineered to minimize attack surface and keep all personal data strictly on-device:
 
 - **Keychain-only secret storage**: Your 16-byte Xiaomi BLE Auth Key is stored exclusively in the iOS Keychain using `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` (no custom `kSecAttrAccessGroup`, never backed up to iCloud/iTunes). It is never written to `UserDefaults`, logs, crash reports, or git.
 - **100% offline**: Zero third-party servers, zero cloud accounts, zero analytics, zero ads, and zero external Swift packages.
@@ -19,7 +19,7 @@ Band11Face is engineered to minimize attack surface and keep all personal data s
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Band11Face:
+If you discover a security vulnerability in Dialcraft:
 
 1. **Do NOT open a public GitHub issue.**
 2. Use **GitHub Private Vulnerability Reporting** under the repository's **Security** tab (`Security → Report a vulnerability`).

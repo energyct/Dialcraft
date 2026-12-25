@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a reproducible bug in Band11Face (never include your Auth Key or password).
+description: Report a reproducible bug in Dialcraft (never include your Auth Key or password).
 labels: ["bug"]
 body:
   - type: markdown
@@ -32,7 +32,7 @@ body:
   - type: input
     id: app_version
     attributes:
-      label: Band11Face version
+      label: Dialcraft version
       placeholder: e.g. 1.2.0 (6)
     validations:
       required: true

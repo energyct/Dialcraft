@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>it</string>
 	<key>CFBundleDisplayName</key>
-	<string>Band11Face</string>
+	<string>Dialcraft</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,9 +25,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Band11Face utilizza il Bluetooth locale per connettersi direttamente al tuo Xiaomi Smart Band 11 e installare i tuoi quadranti. Nessun dato viene inviato a server esterni.</string>
+	<string>Dialcraft (watchface per Xiaomi Smart Band 11) utilizza il Bluetooth locale per connettersi direttamente al tuo Band e installare i tuoi quadranti. Nessun dato viene inviato a server esterni.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Band11Face utilizza il Bluetooth locale per leggere stato, batteria e lista dei quadranti del tuo Xiaomi Smart Band 11 senza server esterni.</string>
+	<string>Dialcraft (watchface per Xiaomi Smart Band 11) utilizza il Bluetooth locale per leggere stato, batteria e lista dei quadranti del tuo Band senza server esterni.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>
