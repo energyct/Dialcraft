@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum AppTab: Hashable {
+    case home
     case editor
     case band
     case settings
@@ -8,12 +9,25 @@ enum AppTab: Hashable {
 
 struct MainTabView: View {
     @ObservedObject var viewModel: BandViewModel
-    @State private var selectedTab: AppTab = .editor
+    @State private var selectedTab: AppTab = .home
     @State private var showOnboarding = false
     @State private var hasCheckedOnboarding = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
+            NavigationStack {
+                HomeView(
+                    viewModel: viewModel,
+                    onOpenEditor: { selectedTab = .editor },
+                    onOpenBand: { selectedTab = .band },
+                    onOpenSettings: { selectedTab = .settings }
+                )
+            }
+            .tabItem {
+                Label("Home", systemImage: "house.fill")
+            }
+            .tag(AppTab.home)
+
             NavigationStack {
                 EditorView(viewModel: viewModel, onRequestBandTab: { selectedTab = .band })
             }
@@ -53,7 +67,7 @@ struct MainTabView: View {
                 },
                 onStartCreating: {
                     showOnboarding = false
-                    selectedTab = .editor
+                    selectedTab = .home
                 }
             )
         }

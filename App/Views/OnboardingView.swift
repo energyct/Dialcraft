@@ -61,7 +61,7 @@ struct OnboardingView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
 
-                    Button("Esplora subito l'Editor") {
+                    Button("Inizia dalla Home") {
                         onStartCreating()
                     }
                     .font(.subheadline)

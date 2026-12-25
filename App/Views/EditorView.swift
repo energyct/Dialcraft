@@ -7,10 +7,8 @@ struct EditorView: View {
     @ObservedObject var viewModel: BandViewModel
     let onRequestBandTab: () -> Void
 
-    @State private var design = WatchfaceDesign.oceanDigital
     @State private var selectedCategory: EditorCategory = .clock
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var selectedPhotoImage: UIImage?
     @State private var previewAOD = false
     @State private var showSafeAreaGuide = false
     @State private var showLibrarySheet = false
@@ -18,6 +16,16 @@ struct EditorView: View {
     @State private var lastCompileSummary: String?
     @State private var localError: String?
     @State private var toastText: String?
+
+    private var design: WatchfaceDesign {
+        get { viewModel.editorDesign }
+        nonmutating set { viewModel.editorDesign = newValue }
+    }
+
+    private var selectedPhotoImage: UIImage? {
+        get { viewModel.editorPhoto }
+        nonmutating set { viewModel.editorPhoto = newValue }
+    }
 
     var body: some View {
         Form {
@@ -212,16 +220,16 @@ struct EditorView: View {
         switch selectedCategory {
         case .background:
             EditorBackgroundSection(
-                design: $design,
+                design: $viewModel.editorDesign,
                 selectedPhotoItem: $selectedPhotoItem,
                 hasPhoto: selectedPhotoImage != nil
             )
         case .clock:
-            EditorClockSection(design: $design)
+            EditorClockSection(design: $viewModel.editorDesign)
         case .date:
             dateAndLabelSection
         case .widgets:
-            EditorWidgetsSection(design: $design)
+            EditorWidgetsSection(design: $viewModel.editorDesign)
         case .aod:
             aodAndStatusSection
         }

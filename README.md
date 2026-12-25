@@ -1,8 +1,13 @@
-# Band11Face v1.1.0
+# Band11Face v1.2.0
 
 Studio iOS personale (SwiftUI, CoreBluetooth, Keychain, CoreGraphics) per progettare, salvare e installare quadranti su **Xiaomi Smart Band 11** (`212×520`, capsule `R = 106 px`) — **100% locale, zero server esterni, zero analytics, zero pubblicità**.
 
 ## Funzionalità principali
+- **Dashboard Home iniziale**:
+  - Card hero con stato live del Band, batteria, modello/firmware, miniatura del quadrante e azione rapida contestuale.
+  - Azioni rapide 2×2 (`Crea quadrante`, `Importa .bin`, `I miei design`, `Il mio Band`).
+  - Sezione dedicata per caricare e installare direttamente file `.bin` / `.face` già esistenti con avanzamento live.
+  - Carosello dei design salvati (Modifica / Installa in un tocco), modelli in evidenza, statistiche e consigli d'uso.
 - **Editor professionale (`212×520` esatto)**:
   - Anteprima live con cornice metallica capsule, toggle **Normale / Always-On**, guida bordi opzionale e barra azioni inferiore fissa (`.ultraThinMaterial`).
   - **6 modelli rapidi con miniatura live**: Ocean Digital, Minimal OLED, Fitness Pro, Classic Analog, Meteo & Salute, Photo Clean.

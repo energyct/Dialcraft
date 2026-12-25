@@ -34,6 +34,10 @@ final class BandViewModel: ObservableObject {
     // Libreria locale design (solo template grafici non sensibili)
     @Published private(set) var savedDesigns: [SavedWatchfaceDesign] = []
 
+    // Stato condiviso dell'editor (per aprire design e preset direttamente dalla Home)
+    @Published var editorDesign: WatchfaceDesign = .oceanDigital
+    @Published var editorPhoto: UIImage?
+
     init() {
         Self.cleanupTemporaryExports()
         hasSavedAuthKey = keychain.hasAuthKey()
@@ -118,6 +122,33 @@ final class BandViewModel: ObservableObject {
     }
 
     // MARK: - Libreria Design (solo grafica non sensibile)
+
+    var activeBandWatchfaceName: String? {
+        guard let active = installedWatchfaces.first(where: \.isCurrent) else { return nil }
+        return active.name.isEmpty ? active.id : active.name
+    }
+
+    func openInEditor(design: WatchfaceDesign, photo: UIImage? = nil) {
+        editorDesign = design
+        editorPhoto = photo
+    }
+
+    func openSavedDesignInEditor(_ saved: SavedWatchfaceDesign) {
+        editorDesign = saved.design
+        editorPhoto = loadPhotoForDesign(saved)
+    }
+
+    func compileAndInstallSavedDesign(_ saved: SavedWatchfaceDesign) {
+        guard !isBusy else { return }
+        do {
+            let photo = loadPhotoForDesign(saved)
+            let artifact = try WatchfaceRenderer.compile(design: saved.design, photo: photo)
+            installCompiledWatchface(artifact)
+        } catch {
+            statusBanner = error.localizedDescription
+            appendLog(SanitizedLogEntry(message: "Compilazione design fallita: \(error.localizedDescription)"))
+        }
+    }
 
     func saveDesignToLibrary(design: WatchfaceDesign, photo: UIImage?) {
         do {
