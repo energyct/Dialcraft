@@ -1,20 +1,24 @@
 import BandKit
 import CoreBluetooth
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @ObservedObject var viewModel: BandViewModel
+    @State private var isImportingWatchface = false
 
     var body: some View {
         NavigationStack {
             List {
                 reminderSection
                 statusSection
+                watchfaceInstallSection
+                installedWatchfacesSection
                 devicesSection
                 authKeySection
                 diagnosticsSection
             }
-            .navigationTitle("Band11Face · Fase 1")
+            .navigationTitle("Band11Face · Fase 2")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if viewModel.bluetooth.isConnected {
@@ -23,6 +27,13 @@ struct ContentView: View {
                         }
                     }
                 }
+            }
+            .fileImporter(
+                isPresented: $isImportingWatchface,
+                allowedContentTypes: [.data],
+                allowsMultipleSelection: false
+            ) { result in
+                viewModel.handleImportedWatchface(result: result)
             }
         }
     }
@@ -90,6 +101,120 @@ struct ContentView: View {
                     viewModel.refreshBattery()
                 }
                 .disabled(viewModel.isBusy)
+            }
+        }
+    }
+
+    private var watchfaceInstallSection: some View {
+        Section("Installa Watchface (.bin / .face)") {
+            Button {
+                isImportingWatchface = true
+            } label: {
+                Label("Scegli file watchface", systemImage: "doc.badge.plus")
+            }
+            .disabled(viewModel.isBusy)
+
+            if let info = viewModel.selectedWatchfaceInfo {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(viewModel.selectedWatchfaceName ?? info.title)
+                        .font(.headline)
+                    Text("Titolo: \(info.title)")
+                        .font(.caption)
+                    Text("ID: \(info.id) · Versione: \(info.versionCode)")
+                        .font(.caption.monospaced())
+                        .foregroundColor(.secondary)
+                    let kb = Double(info.fileSize) / 1024.0
+                    Text(String(format: "Dimensione: %.1f KB", kb))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("MD5: \(info.md5.prefix(8).map { String(format: "%02x", $0) }.joined())…")
+                        .font(.caption2.monospaced())
+                        .foregroundColor(.secondary)
+                }
+                .padding(.vertical, 2)
+
+                if let progress = viewModel.uploadProgress {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: Double(progress.percent), total: 100.0)
+                        if progress.totalParts > 0 {
+                            Text("\(progress.ackedParts)/\(progress.totalParts) parti (\(progress.percent)%)")
+                                .font(.caption2.monospaced())
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+
+                Button("Installa sul Band") {
+                    viewModel.installSelectedWatchface()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(viewModel.isBusy || !viewModel.isAuthenticated)
+
+                if !viewModel.isAuthenticated {
+                    Text("Connettiti e autenticati prima di installare.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
+            } else {
+                Text("Seleziona un file .bin o .face compatibile con Xiaomi Smart Band 11 (212×520, magic 5A A5 34 12).")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+
+    private var installedWatchfacesSection: some View {
+        Section("Quadranti sul Band") {
+            Button("Aggiorna lista") {
+                viewModel.refreshWatchfaceList()
+            }
+            .disabled(viewModel.isBusy || !viewModel.isAuthenticated)
+
+            if viewModel.installedWatchfaces.isEmpty {
+                Text(viewModel.isAuthenticated ? "Premi \"Aggiorna lista\" per leggere i quadranti installati." : "Disponibile dopo l'autenticazione.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            } else {
+                ForEach(viewModel.installedWatchfaces) { face in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(face.name.isEmpty ? face.id : face.name)
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            if face.isCurrent {
+                                Text("ATTIVO")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.green.opacity(0.18))
+                                    .foregroundColor(.green)
+                                    .cornerRadius(4)
+                            }
+                        }
+                        Text("ID: \(face.id) · v\(face.versionCode)\(face.canRemove ? "" : " · sistema")")
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+
+                        if !face.isCurrent {
+                            HStack(spacing: 12) {
+                                Button("Usa") {
+                                    viewModel.activateWatchface(id: face.id)
+                                }
+                                .buttonStyle(.bordered)
+                                .disabled(viewModel.isBusy)
+
+                                if face.canRemove {
+                                    Button("Rimuovi", role: .destructive) {
+                                        viewModel.deleteWatchface(id: face.id)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .disabled(viewModel.isBusy)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
             }
         }
     }
@@ -235,7 +360,7 @@ struct ContentView: View {
             }
 
             if !viewModel.logs.isEmpty {
-                ForEach(viewModel.logs.suffix(25).reversed()) { entry in
+                ForEach(viewModel.logs.suffix(30).reversed()) { entry in
                     Text(entry.message)
                         .font(.caption2.monospaced())
                         .foregroundColor(.secondary)

@@ -235,9 +235,7 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
             cont.resume()
         }
 
-        if let peripheral = activePeripheral {
-            central.cancelPeripheralConnection(peripheral)
-        }
+        let peripheralToCancel = activePeripheral
         activePeripheral = nil
         rxCharacteristic = nil
         txCharacteristic = nil
@@ -245,6 +243,9 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         isConnected = false
         connectedDeviceName = nil
         hasRequiredV2Characteristics = false
+        if let peripheralToCancel {
+            central.cancelPeripheralConnection(peripheralToCancel)
+        }
     }
 
     func sendBLEChunks(_ chunks: [Data]) async throws {

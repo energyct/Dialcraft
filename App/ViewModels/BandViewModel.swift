@@ -23,6 +23,13 @@ final class BandViewModel: ObservableObject {
     @Published private(set) var statusBanner: String?
     @Published private(set) var logs: [SanitizedLogEntry] = []
 
+    // Fase 2: gestione e upload watchface
+    @Published private(set) var selectedWatchfaceName: String?
+    @Published private(set) var selectedWatchfaceInfo: WatchfaceFileInfo?
+    private var selectedWatchfaceData: Data?
+    @Published private(set) var installedWatchfaces: [InstalledWatchface] = []
+    @Published private(set) var uploadProgress: WatchfaceUploadProgress?
+
     init() {
         hasSavedAuthKey = keychain.hasAuthKey()
         bluetooth.objectWillChange
@@ -37,6 +44,7 @@ final class BandViewModel: ObservableObject {
             self?.appendLog(SanitizedLogEntry(message: "Disconnessione: \(reason)"))
             self?.session?.reset()
             self?.sessionPhase = .idle
+            self?.uploadProgress = nil
             self?.statusBanner = "Band disconnesso: \(reason)"
         }
         session = XiaomiSession(
@@ -55,6 +63,15 @@ final class BandViewModel: ObservableObject {
         bluetooth.discoveredDevices.filter { !$0.isSystemConnected }
     }
 
+    var isAuthenticated: Bool {
+        if case .authenticated = sessionPhase { return true }
+        if case .preparingWatchface = sessionPhase { return true }
+        if case .uploadingWatchface = sessionPhase { return true }
+        if case .verifyingWatchface = sessionPhase { return true }
+        if case .activatingWatchface = sessionPhase { return true }
+        return false
+    }
+
     func refreshDevices() {
         statusBanner = nil
         bluetooth.refreshDevices()
@@ -67,7 +84,6 @@ final class BandViewModel: ObservableObject {
         }
         do {
             try keychain.saveAuthKey(parsed)
-            // Svuota subito il campo di testo dopo il salvataggio nel Keychain.
             authKeyInput = ""
             hasSavedAuthKey = true
             statusBanner = "Auth Key salvata nel Keychain iOS."
@@ -95,6 +111,7 @@ final class BandViewModel: ObservableObject {
         statusBanner = nil
         deviceInfo = nil
         battery = nil
+        installedWatchfaces = []
         session?.reset()
         sessionPhase = .idle
 
@@ -120,6 +137,8 @@ final class BandViewModel: ObservableObject {
         statusBanner = nil
         deviceInfo = nil
         battery = nil
+        installedWatchfaces = []
+        uploadProgress = nil
 
         Task {
             defer { isBusy = false }
@@ -143,6 +162,10 @@ final class BandViewModel: ObservableObject {
                 battery = result.1
                 sessionPhase = activeSession.phase
                 statusBanner = "Autenticazione riuscita e batteria letta."
+
+                if let faces = try? await activeSession.listWatchfaces() {
+                    installedWatchfaces = faces
+                }
             } catch {
                 sessionPhase = .failed(error.localizedDescription)
                 statusBanner = error.localizedDescription
@@ -167,26 +190,134 @@ final class BandViewModel: ObservableObject {
         }
     }
 
+    func handleImportedWatchface(result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            statusBanner = "Selezione file fallita: \(error.localizedDescription)"
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer {
+                if accessed { url.stopAccessingSecurityScopedResource() }
+            }
+            do {
+                let data = try Data(contentsOf: url)
+                let info = try WatchfaceFileInfo.parse(data)
+                selectedWatchfaceName = url.lastPathComponent
+                selectedWatchfaceInfo = info
+                selectedWatchfaceData = data
+                uploadProgress = nil
+                statusBanner = "Watchface pronta: \(info.title) (ID \(info.id))."
+                appendLog(SanitizedLogEntry(message: "File selezionato: id=\(info.id), size=\(info.fileSize) B, ver=\(info.versionCode)"))
+            } catch {
+                selectedWatchfaceName = nil
+                selectedWatchfaceInfo = nil
+                selectedWatchfaceData = nil
+                statusBanner = error.localizedDescription
+                appendLog(SanitizedLogEntry(message: "File non valido: \(error.localizedDescription)"))
+            }
+        }
+    }
+
+    func installSelectedWatchface() {
+        guard !isBusy, let data = selectedWatchfaceData, let activeSession = session else { return }
+        isBusy = true
+        statusBanner = nil
+        uploadProgress = WatchfaceUploadProgress(sentParts: 0, totalParts: 0, ackedParts: 0, percent: 0)
+        sessionPhase = .preparingWatchface
+
+        Task {
+            defer { isBusy = false }
+            do {
+                let updated = try await activeSession.installWatchface(fileData: data) { [weak self] progress in
+                    self?.uploadProgress = progress
+                    self?.sessionPhase = activeSession.phase
+                }
+                installedWatchfaces = updated
+                sessionPhase = activeSession.phase
+                uploadProgress = nil
+                statusBanner = "Watchface installata e verificata sul Band!"
+            } catch {
+                sessionPhase = activeSession.phase
+                uploadProgress = nil
+                statusBanner = error.localizedDescription
+            }
+        }
+    }
+
+    func refreshWatchfaceList() {
+        guard !isBusy, let activeSession = session else { return }
+        isBusy = true
+        statusBanner = nil
+        Task {
+            defer { isBusy = false }
+            do {
+                installedWatchfaces = try await activeSession.listWatchfaces()
+                statusBanner = "Lista quadranti aggiornata (\(installedWatchfaces.count))."
+            } catch {
+                statusBanner = error.localizedDescription
+            }
+        }
+    }
+
+    func activateWatchface(id: String) {
+        guard !isBusy, let activeSession = session else { return }
+        isBusy = true
+        statusBanner = nil
+        Task {
+            defer { isBusy = false }
+            do {
+                let ok = try await activeSession.setWatchface(id: id)
+                installedWatchfaces = activeSession.lastInstalledWatchfaces
+                statusBanner = ok ? "Quadrante attivato." : "Il Band non ha confermato l'attivazione."
+            } catch {
+                statusBanner = error.localizedDescription
+            }
+        }
+    }
+
+    func deleteWatchface(id: String) {
+        guard !isBusy, let activeSession = session else { return }
+        isBusy = true
+        statusBanner = nil
+        Task {
+            defer { isBusy = false }
+            do {
+                let ok = try await activeSession.removeWatchface(id: id)
+                installedWatchfaces = activeSession.lastInstalledWatchfaces
+                statusBanner = ok ? "Quadrante rimosso." : "Il Band non ha confermato la rimozione."
+            } catch {
+                statusBanner = error.localizedDescription
+            }
+        }
+    }
+
     func disconnect() {
         session?.reset()
         bluetooth.disconnect()
         sessionPhase = .idle
         deviceInfo = nil
         battery = nil
+        installedWatchfaces = []
+        uploadProgress = nil
         statusBanner = "Disconnesso."
     }
 
     func copyDiagnosticReport() {
         var lines: [String] = []
-        lines.append("=== Band11Face Diagnostica Fase 1 ===")
+        lines.append("=== Band11Face Diagnostica ===")
         lines.append("Bluetooth state: \(bluetooth.bluetoothState.rawValue)")
         lines.append("Connesso: \(bluetooth.isConnected ? "si" : "no")")
         if let name = bluetooth.connectedDeviceName {
             lines.append("Dispositivo: \(name)")
         }
+        if let info = deviceInfo {
+            lines.append("Modello: \(info.model) / Firmware: \(info.firmwareVersion)")
+        }
         lines.append("V2 005E/005F presenti: \(bluetooth.hasRequiredV2Characteristics ? "si" : "no")")
         lines.append("Auth Key in Keychain: \(hasSavedAuthKey ? "si" : "no")")
         lines.append("Companion type: \(companionType.displayName)")
+        lines.append("Quadranti letti: \(installedWatchfaces.count)")
         lines.append("")
         lines.append("--- Servizi GATT ---")
         if bluetooth.gattServices.isEmpty {
@@ -211,8 +342,8 @@ final class BandViewModel: ObservableObject {
 
     private func appendLog(_ entry: SanitizedLogEntry) {
         logs.append(entry)
-        if logs.count > 200 {
-            logs.removeFirst(logs.count - 200)
+        if logs.count > 250 {
+            logs.removeFirst(logs.count - 250)
         }
     }
 }

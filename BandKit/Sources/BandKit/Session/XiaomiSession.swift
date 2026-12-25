@@ -1,59 +1,85 @@
 import Foundation
 import Security
 
-/// Gestisce il ciclo di vita della Fase 1 sul canale BLE V2 Xiaomi Vela:
-/// avvio sessione L1 -> autenticazione con Auth Key -> lettura info dispositivo e batteria.
+/// Gestisce il ciclo di vita della sessione sul canale BLE V2 Xiaomi Vela:
+/// coda serializzata prioritaria -> sessione L1 -> auth mutua -> comandi System / Watchface / MASS.
 ///
 /// Regola di sicurezza: la Auth Key e le chiavi di sessione non vengono mai salvate su disco
-/// ne' scritte nei log.
+/// ne' scritte nei log. Nessun comando firmware/OTA e' presente intenzionalmente.
 @MainActor
 public final class XiaomiSession {
     public typealias LogHandler = (SanitizedLogEntry) -> Void
     public typealias RandomProvider = (Int) -> Data
 
-    private struct InFlightFrame {
+    struct InFlightFrame {
         let seq: UInt8
         let encoded: Data
         var sentAt: Date
         var retries: Int
+        var partNumber: Int?
     }
 
-    private struct PendingWaiter<T> {
+    struct PendingWaiter<T> {
         let id: UUID
         let continuation: CheckedContinuation<T, Error>
         var timeoutTask: Task<Void, Never>?
     }
 
-    private let transport: BLETransport
-    private let patience: TimeInterval
-    private let maxRetries: Int
+    private struct QueuedDataWrite {
+        let frame: Data
+        let completion: CheckedContinuation<Void, Error>?
+    }
+
+    let transport: BLETransport
+    let patience: TimeInterval
+    let maxRetries: Int
     private let randomProvider: RandomProvider
     private let onLog: LogHandler?
 
     private var parser = L1StreamParser()
     private var inFlight: [InFlightFrame] = []
     private var windowWaiters: [CheckedContinuation<Void, Error>] = []
+    private var drainWaiters: [CheckedContinuation<Void, Error>] = []
+    private var drainTimeoutTask: Task<Void, Never>?
     private var nextTxSeq: UInt8 = 0
     private var expectedRxSeq: UInt8?
-    private var effectiveWindow = 4
-    private var negotiatedMPS: Int = Int(XiaomiConstants.l1DefaultMPS)
+    var effectiveWindow = 4
+    var negotiatedMPS: Int = Int(XiaomiConstants.l1DefaultMPS)
     private var lastNakSeq: UInt8?
     private var lastNakTime: Date?
     private var retransmitTask: Task<Void, Never>?
 
-    private var sessionKeys: SessionKeys?
-    private var encryptionInitialized = false
-    private var isOperating = false
+    // Coda di scrittura serializzata con priorita' ai frame di controllo (ACK/NAK/L1Start),
+    // analoga a `Outbound` in AstroBox-NG-Module-Core/src/device/xiaomi/sar/mod.rs.
+    private var controlWriteQueue: [Data] = []
+    private var dataWriteQueue: [QueuedDataWrite] = []
+    private var isDrainingWrites = false
 
-    private var sessionReadyWaiter: PendingWaiter<Void>?
-    private var authVerifyWaiter: PendingWaiter<WearPacketEnvelope>?
-    private var authConfirmWaiter: PendingWaiter<WearPacketEnvelope>?
-    private var deviceInfoWaiter: PendingWaiter<WearPacketEnvelope>?
-    private var deviceStatusWaiter: PendingWaiter<WearPacketEnvelope>?
+    var sessionKeys: SessionKeys?
+    var encryptionInitialized = false
+    var isOperating = false
 
-    public private(set) var phase: SessionPhase = .idle
-    public private(set) var lastDeviceInfo: DeviceInfo?
-    public private(set) var lastBattery: DeviceBattery?
+    var sessionReadyWaiter: PendingWaiter<Void>?
+    var authVerifyWaiter: PendingWaiter<WearPacketEnvelope>?
+    var authConfirmWaiter: PendingWaiter<WearPacketEnvelope>?
+    var deviceInfoWaiter: PendingWaiter<WearPacketEnvelope>?
+    var deviceStatusWaiter: PendingWaiter<WearPacketEnvelope>?
+
+    var watchfaceListWaiter: PendingWaiter<WearPacketEnvelope>?
+    var watchfaceSetWaiter: PendingWaiter<WearPacketEnvelope>?
+    var watchfaceRemoveWaiter: PendingWaiter<WearPacketEnvelope>?
+    var watchfacePrepareWaiter: PendingWaiter<WearPacketEnvelope>?
+    var watchfaceInstallResultWaiter: PendingWaiter<WearPacketEnvelope>?
+    var bufferedInstallResult: WearPacketEnvelope?
+    var isAwaitingInstallResult = false
+    var massPrepareWaiter: PendingWaiter<WearPacketEnvelope>?
+
+    var onMassPartAcked: ((Int) -> Void)?
+
+    public var phase: SessionPhase = .idle
+    public internal(set) var lastDeviceInfo: DeviceInfo?
+    public internal(set) var lastBattery: DeviceBattery?
+    public internal(set) var lastInstalledWatchfaces: [InstalledWatchface] = []
 
     public init(
         transport: BLETransport,
@@ -184,14 +210,7 @@ public final class XiaomiSession {
                 self?.failSessionWaiterIfMatching(id: waiterID, error: SessionError.timeout("risposta L1StartRsp"))
             }
             sessionReadyWaiter = PendingWaiter(id: waiterID, continuation: continuation, timeoutTask: timeoutTask)
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                do {
-                    try await self.writeRawFrame(encodedFrame)
-                } catch {
-                    self.failSessionWaiterIfMatching(id: waiterID, error: error)
-                }
-            }
+            enqueueControlFrame(encodedFrame)
         }
     }
 
@@ -205,7 +224,6 @@ public final class XiaomiSession {
             throw SessionError.protocolError("generazione nonce casuale fallita")
         }
 
-        // Step 1: AUTH_VERIFY (in chiaro su L2 channel=1, opcode=1)
         let verifyPayload = WearMessages.buildAuthAppVerify(
             appRandom: appRandom,
             appDeviceID: appDeviceID
@@ -225,7 +243,6 @@ public final class XiaomiSession {
             throw SessionError.authRejected("dimensioni nonce/firma non valide")
         }
 
-        // Derivazione chiavi e verifica firma mutua del Band
         let keys = try XiaomiCrypto.deriveSessionKeys(
             authKey: authKey,
             appRandom: appRandom,
@@ -240,7 +257,6 @@ public final class XiaomiSession {
         }
         log("Auth step 1: firma del Band verificata")
 
-        // Step 2: AUTH_CONFIRM (envelope L2 in chiaro; campo CompanionDevice cifrato AES-CCM)
         var appSignMsg = Data(capacity: 32)
         appSignMsg.append(appRandom)
         appSignMsg.append(deviceRandom)
@@ -376,13 +392,13 @@ public final class XiaomiSession {
 
         if ahead == 0 {
             expectedRxSeq = expect &+ 1
-            sendControlFrame(L1Frame(type: .ack, seq: frame.seq))
+            enqueueControlFrame(L1Frame(type: .ack, seq: frame.seq).encode())
             decodeAndRouteL2(frame.payload)
         } else if ahead < 128 {
             log("Frame L1 fuori sequenza: ricevuto=\(frame.seq), atteso=\(expect) -> invio NAK")
-            sendControlFrame(L1Frame(type: .nak, seq: expect))
+            enqueueControlFrame(L1Frame(type: .nak, seq: expect).encode())
         } else {
-            sendControlFrame(L1Frame(type: .ack, seq: expect &- 1))
+            enqueueControlFrame(L1Frame(type: .ack, seq: expect &- 1).encode())
         }
     }
 
@@ -390,7 +406,7 @@ public final class XiaomiSession {
         do {
             let l2 = try L2Packet.decode(rawL2, decryptKey: sessionKeys?.decKey)
             guard l2.channel == .pb else {
-                log("Pacchetto L2 su canale non gestito in Fase 1: \(l2.channel.rawValue)")
+                log("Pacchetto L2 su canale non gestito: \(l2.channel.rawValue)")
                 return
             }
             let envelope = try WearMessages.parseWearPacket(l2.payload)
@@ -411,23 +427,40 @@ public final class XiaomiSession {
             resolveWaiter(&deviceInfoWaiter, with: .success(envelope))
         case (WearPacketType.system.rawValue, SystemCommandID.getDeviceStatus.rawValue):
             resolveWaiter(&deviceStatusWaiter, with: .success(envelope))
+        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.getInstalledList.rawValue):
+            resolveWaiter(&watchfaceListWaiter, with: .success(envelope))
+        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.setWatchFace.rawValue):
+            resolveWaiter(&watchfaceSetWaiter, with: .success(envelope))
+        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.removeWatchFace.rawValue):
+            resolveWaiter(&watchfaceRemoveWaiter, with: .success(envelope))
+        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.prepareInstall.rawValue):
+            resolveWaiter(&watchfacePrepareWaiter, with: .success(envelope))
+        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.reportInstallResult.rawValue):
+            if watchfaceInstallResultWaiter != nil {
+                resolveWaiter(&watchfaceInstallResultWaiter, with: .success(envelope))
+            } else if isAwaitingInstallResult {
+                bufferedInstallResult = envelope
+            }
+        case (WearPacketType.mass.rawValue, MassCommandID.prepare.rawValue):
+            resolveWaiter(&massPrepareWaiter, with: .success(envelope))
         default:
             break
         }
     }
 
-    // MARK: - Outgoing Window & Retransmission
+    // MARK: - Outgoing Window, Serial Queue & Retransmission
 
-    private func sendAndAwaitPacket(
+    func sendAndAwaitPacket(
         l2Data: Data,
         step: String,
+        timeoutSeconds: TimeInterval? = nil,
         assign: (PendingWaiter<WearPacketEnvelope>) -> Void
     ) async throws -> WearPacketEnvelope {
         let waiterID = UUID()
-        let timeoutSeconds = max(1.0, patience * 2.0)
+        let timeout = timeoutSeconds ?? max(1.0, patience * 2.0)
         return try await withCheckedThrowingContinuation { continuation in
             let timeoutTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
                 guard !Task.isCancelled else { return }
                 self?.failPacketWaiterIfMatching(id: waiterID, error: SessionError.timeout(step))
             }
@@ -435,7 +468,7 @@ public final class XiaomiSession {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 do {
-                    try await self.sendDataFrame(l2Data: l2Data)
+                    try await self.sendDataFrame(l2Data: l2Data, partNumber: nil)
                 } catch {
                     self.failPacketWaiterIfMatching(id: waiterID, error: error)
                 }
@@ -443,7 +476,7 @@ public final class XiaomiSession {
         }
     }
 
-    private func sendDataFrame(l2Data: Data) async throws {
+    func sendDataFrame(l2Data: Data, partNumber: Int?) async throws {
         while inFlight.count >= effectiveWindow {
             try await withCheckedThrowingContinuation { continuation in
                 windowWaiters.append(continuation)
@@ -452,8 +485,58 @@ public final class XiaomiSession {
         let seq = nextTxSeq
         nextTxSeq = nextTxSeq &+ 1
         let encoded = L1Frame(type: .data, seq: seq, payload: l2Data).encode()
-        inFlight.append(InFlightFrame(seq: seq, encoded: encoded, sentAt: Date(), retries: 0))
-        try await writeRawFrame(encoded)
+        inFlight.append(
+            InFlightFrame(seq: seq, encoded: encoded, sentAt: Date(), retries: 0, partNumber: partNumber)
+        )
+        try await enqueueDataFrameAndAwaitWrite(encoded)
+    }
+
+    func waitForInFlightDrain(timeoutSeconds: TimeInterval) async throws {
+        if inFlight.isEmpty { return }
+        drainTimeoutTask?.cancel()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            drainWaiters.append(continuation)
+            drainTimeoutTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
+                guard !Task.isCancelled, let self, !self.inFlight.isEmpty else { return }
+                self.failDrainWaiters(with: SessionError.timeout("conferma ACK finali trasferimento"))
+            }
+        }
+    }
+
+    private func enqueueControlFrame(_ encoded: Data) {
+        controlWriteQueue.append(encoded)
+        kickWriteDrain()
+    }
+
+    private func enqueueDataFrameAndAwaitWrite(_ encoded: Data) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            dataWriteQueue.append(QueuedDataWrite(frame: encoded, completion: continuation))
+            kickWriteDrain()
+        }
+    }
+
+    private func kickWriteDrain() {
+        guard !isDrainingWrites else { return }
+        isDrainingWrites = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.isDrainingWrites = false }
+            while !self.controlWriteQueue.isEmpty || !self.dataWriteQueue.isEmpty {
+                if !self.controlWriteQueue.isEmpty {
+                    let frame = self.controlWriteQueue.removeFirst()
+                    try? await self.writeRawFrame(frame)
+                    continue
+                }
+                let item = self.dataWriteQueue.removeFirst()
+                do {
+                    try await self.writeRawFrame(item.frame)
+                    item.completion?.resume()
+                } catch {
+                    item.completion?.resume(throwing: error)
+                }
+            }
+        }
     }
 
     private func confirmUpTo(seq: UInt8) {
@@ -461,11 +544,16 @@ public final class XiaomiSession {
         while let first = inFlight.first, (seq &- first.seq) < 128 {
             inFlight.removeFirst()
             removedAny = true
+            if let part = first.partNumber {
+                onMassPartAcked?(part)
+            }
         }
         if removedAny {
             if !inFlight.isEmpty {
                 inFlight[0].sentAt = Date()
                 inFlight[0].retries = 0
+            } else {
+                resumeDrainWaiters()
             }
             resumeWindowWaitersIfAvailable()
         }
@@ -517,20 +605,10 @@ public final class XiaomiSession {
     }
 
     private func retransmitInFlight() {
-        let frames = inFlight.map(\.encoded)
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            for frame in frames {
-                try? await self.writeRawFrame(frame)
-            }
+        for frame in inFlight {
+            dataWriteQueue.append(QueuedDataWrite(frame: frame.encoded, completion: nil))
         }
-    }
-
-    private func sendControlFrame(_ frame: L1Frame) {
-        let encoded = frame.encode()
-        Task { @MainActor [weak self] in
-            try? await self?.writeRawFrame(encoded)
-        }
+        kickWriteDrain()
     }
 
     private func writeRawFrame(_ frame: Data) async throws {
@@ -569,7 +647,7 @@ public final class XiaomiSession {
         resolveSessionWaiter(with: .failure(error))
     }
 
-    private func resolveWaiter<T>(
+    func resolveWaiter<T>(
         _ slot: inout PendingWaiter<T>?,
         with result: Result<T, Error>
     ) {
@@ -579,7 +657,7 @@ public final class XiaomiSession {
         waiter.continuation.resume(with: result)
     }
 
-    private func failPacketWaiterIfMatching(id: UUID, error: Error) {
+    func failPacketWaiterIfMatching(id: UUID, error: Error) {
         if authVerifyWaiter?.id == id {
             resolveWaiter(&authVerifyWaiter, with: .failure(error))
         } else if authConfirmWaiter?.id == id {
@@ -588,13 +666,40 @@ public final class XiaomiSession {
             resolveWaiter(&deviceInfoWaiter, with: .failure(error))
         } else if deviceStatusWaiter?.id == id {
             resolveWaiter(&deviceStatusWaiter, with: .failure(error))
+        } else if watchfaceListWaiter?.id == id {
+            resolveWaiter(&watchfaceListWaiter, with: .failure(error))
+        } else if watchfaceSetWaiter?.id == id {
+            resolveWaiter(&watchfaceSetWaiter, with: .failure(error))
+        } else if watchfaceRemoveWaiter?.id == id {
+            resolveWaiter(&watchfaceRemoveWaiter, with: .failure(error))
+        } else if watchfacePrepareWaiter?.id == id {
+            resolveWaiter(&watchfacePrepareWaiter, with: .failure(error))
+        } else if watchfaceInstallResultWaiter?.id == id {
+            resolveWaiter(&watchfaceInstallResultWaiter, with: .failure(error))
+        } else if massPrepareWaiter?.id == id {
+            resolveWaiter(&massPrepareWaiter, with: .failure(error))
         }
     }
 
     private func resumeWindowWaitersIfAvailable() {
         while inFlight.count < effectiveWindow, !windowWaiters.isEmpty {
-            let waiter = windowWaiters.removeFirst()
-            waiter.resume()
+            windowWaiters.removeFirst().resume()
+        }
+    }
+
+    private func resumeDrainWaiters() {
+        drainTimeoutTask?.cancel()
+        drainTimeoutTask = nil
+        while !drainWaiters.isEmpty {
+            drainWaiters.removeFirst().resume()
+        }
+    }
+
+    private func failDrainWaiters(with error: Error) {
+        drainTimeoutTask?.cancel()
+        drainTimeoutTask = nil
+        while !drainWaiters.isEmpty {
+            drainWaiters.removeFirst().resume(throwing: error)
         }
     }
 
@@ -604,16 +709,30 @@ public final class XiaomiSession {
         resolveWaiter(&authConfirmWaiter, with: .failure(error))
         resolveWaiter(&deviceInfoWaiter, with: .failure(error))
         resolveWaiter(&deviceStatusWaiter, with: .failure(error))
+        resolveWaiter(&watchfaceListWaiter, with: .failure(error))
+        resolveWaiter(&watchfaceSetWaiter, with: .failure(error))
+        resolveWaiter(&watchfaceRemoveWaiter, with: .failure(error))
+        resolveWaiter(&watchfacePrepareWaiter, with: .failure(error))
+        resolveWaiter(&watchfaceInstallResultWaiter, with: .failure(error))
+        resolveWaiter(&massPrepareWaiter, with: .failure(error))
         while !windowWaiters.isEmpty {
             windowWaiters.removeFirst().resume(throwing: error)
+        }
+        failDrainWaiters(with: error)
+        while !dataWriteQueue.isEmpty {
+            dataWriteQueue.removeFirst().completion?.resume(throwing: error)
         }
     }
 
     private func resetStateOnly() {
         retransmitTask?.cancel()
         retransmitTask = nil
+        onMassPartAcked = nil
+        isAwaitingInstallResult = false
+        bufferedInstallResult = nil
         failAllWaiters(with: SessionError.disconnected)
         parser.reset()
+        controlWriteQueue.removeAll()
         inFlight.removeAll()
         nextTxSeq = 0
         expectedRxSeq = nil
@@ -623,7 +742,7 @@ public final class XiaomiSession {
         encryptionInitialized = false
     }
 
-    private func log(_ message: String) {
+    func log(_ message: String) {
         onLog?(SanitizedLogEntry(message: message))
     }
 

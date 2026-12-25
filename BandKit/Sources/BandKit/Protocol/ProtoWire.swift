@@ -149,6 +149,16 @@ public struct ProtoDecoder: Sendable {
         return try ProtoDecoder(raw)
     }
 
+    public func submessages(field: Int) throws -> [ProtoDecoder] {
+        var result: [ProtoDecoder] = []
+        for entry in fields where entry.number == field {
+            if case .bytes(let data) = entry.value {
+                result.append(try ProtoDecoder(data))
+            }
+        }
+        return result
+    }
+
     private static func readVarint(from bytes: [UInt8], offset: inout Int) throws -> UInt64 {
         var result: UInt64 = 0
         var shift: UInt64 = 0

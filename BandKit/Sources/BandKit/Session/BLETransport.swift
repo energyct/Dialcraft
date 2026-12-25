@@ -6,6 +6,10 @@ public enum SessionPhase: Equatable, Sendable {
     case authenticating
     case authenticated
     case readingStatus
+    case preparingWatchface
+    case uploadingWatchface(Int)
+    case verifyingWatchface
+    case activatingWatchface
     case failed(String)
 
     public var displayName: String {
@@ -15,8 +19,26 @@ public enum SessionPhase: Equatable, Sendable {
         case .authenticating: return "Autenticazione..."
         case .authenticated: return "Autenticato"
         case .readingStatus: return "Lettura info e batteria..."
+        case .preparingWatchface: return "Preparazione installazione..."
+        case .uploadingWatchface(let percent): return "Trasferimento watchface (\(percent)%)..."
+        case .verifyingWatchface: return "Verifica sul Band..."
+        case .activatingWatchface: return "Attivazione quadrante..."
         case .failed(let message): return "Errore: \(message)"
         }
+    }
+}
+
+public struct WatchfaceUploadProgress: Equatable, Sendable {
+    public let sentParts: Int
+    public let totalParts: Int
+    public let ackedParts: Int
+    public let percent: Int
+
+    public init(sentParts: Int, totalParts: Int, ackedParts: Int, percent: Int) {
+        self.sentParts = sentParts
+        self.totalParts = totalParts
+        self.ackedParts = ackedParts
+        self.percent = percent
     }
 }
 
@@ -29,6 +51,9 @@ public enum SessionError: LocalizedError, Equatable, Sendable {
     case protocolError(String)
     case notAuthenticated
     case alreadyInProgress
+    case prepareRejected(PrepareStatus, UInt64)
+    case installFailed(InstallResultCode, UInt64)
+    case watchfaceFileInvalid(String)
 
     public var errorDescription: String? {
         switch self {
@@ -48,6 +73,12 @@ public enum SessionError: LocalizedError, Equatable, Sendable {
             return "Sessione non autenticata."
         case .alreadyInProgress:
             return "Operazione gia' in corso."
+        case .prepareRejected(let status, let raw):
+            return "Installazione rifiutata dal Band: \(status.displayName) (codice \(raw))."
+        case .installFailed(let code, let raw):
+            return "Esito installazione negativo: \(code.displayName) (codice \(raw))."
+        case .watchfaceFileInvalid(let reason):
+            return reason
         }
     }
 }
