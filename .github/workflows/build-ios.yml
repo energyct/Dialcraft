@@ -13,6 +13,17 @@ on:
       - "docs/**"
       - "*.md"
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner pool"
+        required: true
+        type: choice
+        default: "macos-26"
+        options:
+          - macos-26
+          - macos-26-intel
+          - macos-15-intel
+          - macos-15
 
 permissions:
   contents: read
@@ -22,8 +33,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quick-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate String Catalogs, plists, AppIcon, and security invariants
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, plistlib, re, struct
+
+          root = pathlib.Path(".")
+          fmt_re = re.compile(r"%(?:\d+\$)?[0-9.]*[d@f]|%lld")
+          for xc in sorted(root.rglob("*.xcstrings")):
+              data = json.loads(xc.read_text(encoding="utf-8"))
+              assert data.get("sourceLanguage") == "en" and data.get("version") == "1.0", xc
+              for k, v in data.get("strings", {}).items():
+                  locs = v.get("localizations", {})
+                  assert "en" in locs and "it" in locs, f"{xc}: missing en/it for {k!r}"
+                  en_f = sorted(fmt_re.findall(locs["en"]["stringUnit"]["value"]))
+                  it_f = sorted(fmt_re.findall(locs["it"]["stringUnit"]["value"]))
+                  assert en_f == it_f, f"{xc}: format mismatch for {k!r}"
+              print(f"OK {xc}: {len(data.get('strings', {}))} entries")
+
+          for pl in ("App/Info.plist", "App/PrivacyInfo.xcprivacy"):
+              with open(pl, "rb") as f:
+                  plistlib.load(f)
+              print(f"OK {pl}")
+
+          icon = pathlib.Path("App/Assets.xcassets/AppIcon.appiconset/AppIcon.png").read_bytes()
+          assert icon[:8] == b"\x89PNG\r\n\x1a\n"
+          w, h, _, color_type = struct.unpack(">IIBB", icon[16:26])
+          assert (w, h, color_type) == (1024, 1024, 2), (w, h, color_type)
+          print(f"OK AppIcon.png: {w}x{h} RGB no-alpha")
+
+          for sf in list(pathlib.Path("App").rglob("*.swift")) + list(pathlib.Path("BandKit").rglob("*.swift")):
+              code = "\n".join(line.split("//")[0] for line in sf.read_text(encoding="utf-8").splitlines())
+              assert "UserDefaults" not in code, f"UserDefaults in {sf}"
+              assert "NSKeyedUnarchiver" not in code, f"NSKeyedUnarchiver in {sf}"
+              assert "kSecAttrAccessGroup" not in code, f"kSecAttrAccessGroup in {sf}"
+          print("OK security invariants")
+          PY
+
   build-and-test:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - name: Checkout
