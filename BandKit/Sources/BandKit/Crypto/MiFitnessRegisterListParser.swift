@@ -50,12 +50,13 @@ public enum MiFitnessImportError: Error, LocalizedError, Equatable {
 /// Objective-C classes are ever instantiated.
 public enum MiFitnessRegisterListParser {
     public static func parse(registerListData data: Data) throws -> [MiFitnessDeviceRecord] {
-        guard let rootValue = try BinaryPlistReader(data: data).parse() else {
+        var reader = BinaryPlistReader(data: data)
+        guard let rootValue = try reader.parse() else {
             throw MiFitnessImportError.invalidBinaryPlist
         }
         guard case .dict(let rootDict) = rootValue,
-              case .array(let objects)? = rootDict["$objects"],
-              case .dict(let topDict)? = rootDict["$top"] else {
+              let objectsValue = rootDict["$objects"], case .array(let objects) = objectsValue,
+              let topValue = rootDict["$top"], case .dict(let topDict) = topValue else {
             throw MiFitnessImportError.invalidBinaryPlist
         }
 
