@@ -47,23 +47,23 @@ public enum WatchfaceCompilerError: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .invalidID(let id):
-            return "ID watchface non valido (\(id)): attese 1-14 cifre ASCII."
+            return BandKitL10n.format("Invalid watchface ID (%@): expected 1–14 ASCII digits.", id)
         case .invalidImageDimensions(let w, let h):
-            return "Dimensioni immagine non valide (\(w)x\(h))."
+            return BandKitL10n.format("Invalid image dimensions (%dx%d).", w, h)
         case .invalidPixelBufferSize(let expected, let actual):
-            return "Dimensione buffer pixel non valida (attesi \(expected) byte, ricevuti \(actual))."
+            return BandKitL10n.format("Invalid pixel buffer size (expected %d bytes, got %d).", expected, actual)
         case .invalidPreviewSize(let w, let h):
-            return "Anteprima watchface non valida (\(w)x\(h)): atteso 212x520."
+            return BandKitL10n.format("Invalid watchface preview size (%dx%d): expected 212x520.", w, h)
         case .emptyImageList:
-            return "Una lista di immagini non puo' essere vuota."
+            return BandKitL10n.string("An image list cannot be empty.")
         case .tooManyFrames(let count):
-            return "Troppi frame in una lista (\(count); massimo 255)."
+            return BandKitL10n.format("Too many frames in list (%d; maximum 255).", count)
         case .mismatchedFrameSizes:
-            return "Tutti i frame della stessa lista devono avere identica larghezza e altezza."
+            return BandKitL10n.string("All frames in a list must have identical width and height.")
         case .invalidListValues(let frameCount, let valueCount):
-            return "Numero di valori (\(valueCount)) diverso dal numero di frame (\(frameCount))."
+            return BandKitL10n.format("Value count (%d) does not match frame count (%d).", valueCount, frameCount)
         case .invalidCompressedStream(let reason):
-            return "Stream RLE4 non valido: \(reason)."
+            return BandKitL10n.format("Invalid RLE4 stream: %@.", reason)
         }
     }
 }

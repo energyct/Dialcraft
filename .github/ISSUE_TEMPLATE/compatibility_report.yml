@@ -1,0 +1,69 @@
+name: Firmware Compatibility Report
+description: Report whether Dialcraft works with your Xiaomi Smart Band 11 model and firmware version.
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help expand Dialcraft's verified firmware list! Currently confirmed on **M2616B1 / 4.200.086**.
+        **Never paste your BLE Auth Key, Xiaomi email, password, or serial number.**
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Privacy check
+      options:
+        - label: I force-closed the official Mi Fitness app before testing.
+          required: true
+        - label: I removed any Auth Key, credentials, or serial number.
+          required: true
+  - type: input
+    id: band_model
+    attributes:
+      label: Band model
+      placeholder: e.g. M2616B1
+    validations:
+      required: true
+  - type: input
+    id: firmware_version
+    attributes:
+      label: Firmware version
+      placeholder: e.g. 4.200.086
+    validations:
+      required: true
+  - type: input
+    id: ios_version
+    attributes:
+      label: iPhone model & iOS version
+      placeholder: e.g. iPhone 15 / iOS 18.2
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: Dialcraft version
+      placeholder: e.g. 1.3.0 (7)
+    validations:
+      required: true
+  - type: checkboxes
+    id: results
+    attributes:
+      label: What worked?
+      options:
+        - label: BLE V2 discovery & mutual authentication
+        - label: Model, firmware & battery readout
+        - label: External .bin / .face watchface upload
+        - label: Custom editor watchface compile & install
+        - label: Always-On Display (AOD) screen
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostic report
+      description: Paste output from Settings → Advanced Diagnostics → Copy sanitized report.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes (optional)
+      description: Any visual quirks, alignment issues, or unexpected behavior.

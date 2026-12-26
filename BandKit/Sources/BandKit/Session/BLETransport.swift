@@ -14,16 +14,16 @@ public enum SessionPhase: Equatable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .idle: return "Inattivo"
-        case .startingL1: return "Avvio sessione L1..."
-        case .authenticating: return "Autenticazione..."
-        case .authenticated: return "Autenticato"
-        case .readingStatus: return "Lettura info e batteria..."
-        case .preparingWatchface: return "Preparazione installazione..."
-        case .uploadingWatchface(let percent): return "Trasferimento watchface (\(percent)%)..."
-        case .verifyingWatchface: return "Verifica sul Band..."
-        case .activatingWatchface: return "Attivazione quadrante..."
-        case .failed(let message): return "Errore: \(message)"
+        case .idle: return BandKitL10n.string("Idle")
+        case .startingL1: return BandKitL10n.string("Starting L1 session...")
+        case .authenticating: return BandKitL10n.string("Authenticating...")
+        case .authenticated: return BandKitL10n.string("Authenticated")
+        case .readingStatus: return BandKitL10n.string("Reading info & battery...")
+        case .preparingWatchface: return BandKitL10n.string("Preparing installation...")
+        case .uploadingWatchface(let percent): return BandKitL10n.format("Uploading watchface (%d%%)...", percent)
+        case .verifyingWatchface: return BandKitL10n.string("Verifying on band...")
+        case .activatingWatchface: return BandKitL10n.string("Activating watchface...")
+        case .failed(let message): return BandKitL10n.format("Error: %@", message)
         }
     }
 }
@@ -58,25 +58,25 @@ public enum SessionError: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .invalidAuthKey:
-            return "Auth Key non valida: servono esattamente 32 cifre esadecimali (16 byte)."
+            return BandKitL10n.string("Invalid Auth Key: exactly 32 hexadecimal characters (16 bytes) are required.")
         case .disconnected:
-            return "Connessione BLE interrotta."
+            return BandKitL10n.string("BLE connection interrupted.")
         case .timeout(let step):
-            return "Timeout durante: \(step). Chiudi forzatamente Mi Fitness e riprova."
+            return BandKitL10n.format("Timeout during: %@. Force-close Mi Fitness and try again.", step)
         case .wrongAuthKey:
-            return "Auth Key non accettata dal Band. Verifica di aver inserito la chiave corretta per questo dispositivo."
+            return BandKitL10n.string("Auth Key rejected by the band. Verify you entered the right key for this device.")
         case .authRejected(let reason):
-            return "Autenticazione rifiutata dal Band: \(reason)."
+            return BandKitL10n.format("Authentication rejected by the band: %@.", reason)
         case .protocolError(let detail):
-            return "Errore protocollo: \(detail)."
+            return BandKitL10n.format("Protocol error: %@.", detail)
         case .notAuthenticated:
-            return "Sessione non autenticata."
+            return BandKitL10n.string("Session is not authenticated.")
         case .alreadyInProgress:
-            return "Operazione gia' in corso."
+            return BandKitL10n.string("Another operation is already in progress.")
         case .prepareRejected(let status, let raw):
-            return "Installazione rifiutata dal Band: \(status.displayName) (codice \(raw))."
+            return BandKitL10n.format("Installation rejected by the band: %@ (code %llu).", status.displayName, raw)
         case .installFailed(let code, let raw):
-            return "Esito installazione negativo: \(code.displayName) (codice \(raw))."
+            return BandKitL10n.format("Installation failed: %@ (code %llu).", code.displayName, raw)
         case .watchfaceFileInvalid(let reason):
             return reason
         }

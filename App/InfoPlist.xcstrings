@@ -1,0 +1,38 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSBluetoothAlwaysUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialcraft (watchface studio for Xiaomi Smart Band 11) uses local Bluetooth to connect directly to your band and install custom watchfaces. No data is sent to external servers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialcraft (watchface per Xiaomi Smart Band 11) utilizza il Bluetooth locale per connettersi direttamente al tuo Band e installare i tuoi quadranti. Nessun dato viene inviato a server esterni."
+          }
+        }
+      }
+    },
+    "NSBluetoothPeripheralUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialcraft (watchface studio for Xiaomi Smart Band 11) uses local Bluetooth to read status, battery, and installed watchfaces from your band without external servers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialcraft (watchface per Xiaomi Smart Band 11) utilizza il Bluetooth locale per leggere stato, batteria e lista dei quadranti del tuo Band senza server esterni."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

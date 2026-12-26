@@ -29,6 +29,61 @@ public struct SessionKeys: Equatable, Sendable {
     }
 }
 
+public enum AuthKeyValidationError: LocalizedError, Equatable, Sendable {
+    case empty
+    case invalidCharacters(String)
+    case tooShort(actual: Int)
+    case tooLong(actual: Int, looksLikeToken: Bool)
+
+    public var errorDescription: String? {
+        switch self {
+        case .empty:
+            return Bundle.module.localizedString(
+                forKey: "Paste your 32-character hexadecimal Auth Key (16 bytes).",
+                value: "Paste your 32-character hexadecimal Auth Key (16 bytes).",
+                table: nil
+            )
+        case .invalidCharacters(let chars):
+            return String(
+                format: Bundle.module.localizedString(
+                    forKey: "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F.",
+                    value: "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F.",
+                    table: nil
+                ),
+                chars
+            )
+        case .tooShort(let actual):
+            return String(
+                format: Bundle.module.localizedString(
+                    forKey: "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying.",
+                    value: "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying.",
+                    table: nil
+                ),
+                actual
+            )
+        case .tooLong(let actual, let looksLikeToken):
+            if looksLikeToken {
+                return String(
+                    format: Bundle.module.localizedString(
+                        forKey: "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key.",
+                        value: "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key.",
+                        table: nil
+                    ),
+                    actual
+                )
+            }
+            return String(
+                format: Bundle.module.localizedString(
+                    forKey: "Key is too long (%d of 32 hex characters). Remove any extra characters.",
+                    value: "Key is too long (%d of 32 hex characters). Remove any extra characters.",
+                    table: nil
+                ),
+                actual
+            )
+        }
+    }
+}
+
 /// Primitive crittografiche del protocollo Xiaomi Vela V2 (solo Apple CryptoKit + CommonCrypto).
 public enum XiaomiCrypto {
     private static let authInfo = Data("miwear-auth".utf8)
@@ -37,15 +92,45 @@ public enum XiaomiCrypto {
     private static let ccmNonceLength = 12
     private static let ccmMaxPlaintextLength = 0x00FF_FFFF
 
-    /// Converte una auth key esadecimale (32 cifre hex, con o senza `0x`, spazi, `:` o `-`)
-    /// in esattamente 16 byte. Ritorna `nil` se non e' valida.
-    public static func parseAuthKey(hex: String) -> Data? {
+    /// Normalizes user input by trimming whitespace and removing common separators (` `, `\t`, `:`, `-`) and leading `0x`.
+    public static func normalizeAuthKeyInput(_ hex: String) -> String {
         let stripped = hex
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
             .filter { $0 != " " && $0 != "\t" && $0 != ":" && $0 != "-" }
-        let body = stripped.hasPrefix("0x") ? String(stripped.dropFirst(2)) : stripped
-        guard body.count == 32 else { return nil }
+        return stripped.hasPrefix("0x") ? String(stripped.dropFirst(2)) : stripped
+    }
+
+    /// Returns the number of characters remaining after stripping whitespace, separators, and leading `0x`.
+    public static func normalizedAuthKeyHexCount(_ input: String) -> Int {
+        normalizeAuthKeyInput(input).count
+    }
+
+    /// Validates a hexadecimal Auth Key and explains specifically why it cannot be accepted.
+    public static func validateAuthKey(hex: String) -> Result<Data, AuthKeyValidationError> {
+        let body = normalizeAuthKeyInput(hex)
+        guard !body.isEmpty else {
+            return .failure(.empty)
+        }
+
+        var invalidSeen: [Character] = []
+        for ch in body {
+            let isHex = ch.isASCII && (ch.isNumber || ("a"..."f").contains(ch))
+            if !isHex && !invalidSeen.contains(ch) {
+                invalidSeen.append(ch)
+            }
+        }
+        if !invalidSeen.isEmpty {
+            let preview = String(invalidSeen.prefix(6))
+            return .failure(.invalidCharacters(preview))
+        }
+
+        if body.count < 32 {
+            return .failure(.tooShort(actual: body.count))
+        }
+        if body.count > 32 {
+            return .failure(.tooLong(actual: body.count, looksLikeToken: body.count >= 48))
+        }
 
         var bytes = [UInt8]()
         bytes.reserveCapacity(16)
@@ -53,11 +138,20 @@ public enum XiaomiCrypto {
         for index in stride(from: 0, to: 32, by: 2) {
             guard let high = hexValue(chars[index]),
                   let low = hexValue(chars[index + 1]) else {
-                return nil
+                return .failure(.invalidCharacters("?"))
             }
             bytes.append((high << 4) | low)
         }
-        return Data(bytes)
+        return .success(Data(bytes))
+    }
+
+    /// Converte una auth key esadecimale (32 cifre hex, con o senza `0x`, spazi, `:` o `-`)
+    /// in esattamente 16 byte. Ritorna `nil` se non e' valida.
+    public static func parseAuthKey(hex: String) -> Data? {
+        if case .success(let data) = validateAuthKey(hex: hex) {
+            return data
+        }
+        return nil
     }
 
     public static func hmacSHA256(key: Data, message: Data) -> Data {

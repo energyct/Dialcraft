@@ -34,7 +34,7 @@ struct EditorView: View {
             categoryPickerSection
             activeCategorySection
             if let summary = lastCompileSummary {
-                Section("Ultimo file generato") {
+                Section("Last generated file") {
                     HStack {
                         Image(systemName: "checkmark.seal.fill").foregroundColor(.green)
                         Text(summary).font(.caption.monospaced())
@@ -61,7 +61,7 @@ struct EditorView: View {
                 Button {
                     showLibrarySheet = true
                 } label: {
-                    Label("Libreria", systemImage: "square.grid.2x2")
+                    Label("Library", systemImage: "square.grid.2x2")
                 }
             }
         }
@@ -96,8 +96,8 @@ struct EditorView: View {
             VStack(spacing: 12) {
                 HStack {
                     if design.enableAOD {
-                        Picker("Anteprima", selection: $previewAOD) {
-                            Text("Normale").tag(false)
+                        Picker("Preview", selection: $previewAOD) {
+                            Text("Normal").tag(false)
                             Text("Always-On").tag(true)
                         }
                         .pickerStyle(.segmented)
@@ -116,7 +116,7 @@ struct EditorView: View {
                             .background(Circle().fill(Color.secondary.opacity(0.14)))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Mostra o nascondi guida bordi capsule")
+                    .accessibilityLabel("Show or hide capsule border guide")
                 }
 
                 let img = WatchfaceRenderer.renderPreviewImage(
@@ -133,7 +133,7 @@ struct EditorView: View {
                 HStack(spacing: 8) {
                     StatusPill(text: design.timeLayout.displayName, color: .cyan)
                     if design.showSeconds {
-                        StatusPill(text: "Secondi ON", color: .mint, icon: "stopwatch.fill")
+                        StatusPill(text: "Seconds ON", color: .mint, icon: "stopwatch.fill")
                     }
                     if design.enableAOD {
                         StatusPill(text: "AOD OLED", color: .indigo, icon: "moon.fill")
@@ -153,7 +153,7 @@ struct EditorView: View {
     }
 
     private var presetsAndTitleSection: some View {
-        Section("Modelli e Nome") {
+        Section("Presets & Name") {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(WatchfaceDesign.allPresets, id: \.title) { preset in
@@ -174,7 +174,7 @@ struct EditorView: View {
                 Image(systemName: "textformat")
                     .foregroundColor(.secondary)
                 TextField(
-                    "Nome del quadrante",
+                    "Watchface name",
                     text: Binding(get: { design.title }, set: { design = design.updating(title: $0) })
                 )
                 .textInputAutocapitalization(.words)
@@ -197,7 +197,7 @@ struct EditorView: View {
                             HStack(spacing: 5) {
                                 Image(systemName: cat.icon)
                                     .font(.caption.weight(.semibold))
-                                Text(cat.rawValue)
+                                Text(LocalizedStringKey(cat.rawValue))
                                     .font(.caption.weight(.semibold))
                             }
                             .padding(.horizontal, 12)
@@ -236,38 +236,38 @@ struct EditorView: View {
     }
 
     private var dateAndLabelSection: some View {
-        Section("Data e Testo Personalizzato") {
-            Toggle("Mostra data", isOn: Binding(get: { design.showDate }, set: { design = design.updating(showDate: $0) }))
+        Section("Date & Custom Label") {
+            Toggle("Show date", isOn: Binding(get: { design.showDate }, set: { design = design.updating(showDate: $0) }))
             if design.showDate {
-                Picker("Formato", selection: Binding(get: { design.dateFormat }, set: { design = design.updating(dateFormat: $0) })) {
+                Picker("Format", selection: Binding(get: { design.dateFormat }, set: { design = design.updating(dateFormat: $0) })) {
                     ForEach(WatchfaceDateFormat.allCases) { f in Text(f.displayName).tag(f) }
                 }
-                Picker("Lingua", selection: Binding(get: { design.dateLanguage }, set: { design = design.updating(dateLanguage: $0) })) {
+                Picker("Language", selection: Binding(get: { design.dateLanguage }, set: { design = design.updating(dateLanguage: $0) })) {
                     ForEach(WatchfaceDateLanguage.allCases) { l in Text(l.displayName).tag(l) }
                 }
                 .pickerStyle(.segmented)
-                EditorColorControl(title: "Colore data", swatches: WatchfaceRGBColor.accentPresets, selected: design.dateColor) {
+                EditorColorControl(title: "Date color", swatches: WatchfaceRGBColor.accentPresets, selected: design.dateColor) {
                     design = design.updating(dateColor: $0)
                 }
-                EditorIntSlider(label: "Dimensione data", value: design.dateSize, range: 12...26, unit: "px") {
+                EditorIntSlider(label: "Date size", value: design.dateSize, range: 12...26, unit: "px") {
                     design = design.updating(dateSize: $0)
                 }
-                EditorIntSlider(label: "Posizione Y data", value: design.dateY, range: 44...460, unit: "px") {
+                EditorIntSlider(label: "Date Y position", value: design.dateY, range: 44...460, unit: "px") {
                     design = design.updating(dateY: $0)
                 }
             }
             TextField(
-                "Etichetta / firma (opzionale, max 20 caratteri)",
+                "Label / signature (optional, max 20 chars)",
                 text: Binding(get: { design.customLabel }, set: { design = design.updating(customLabel: String($0.prefix(20))) })
             )
             if !design.customLabel.isEmpty {
-                EditorColorControl(title: "Colore etichetta", swatches: WatchfaceRGBColor.accentPresets, selected: design.customLabelColor) {
+                EditorColorControl(title: "Label color", swatches: WatchfaceRGBColor.accentPresets, selected: design.customLabelColor) {
                     design = design.updating(customLabelColor: $0)
                 }
-                EditorIntSlider(label: "Dimensione etichetta", value: design.customLabelSize, range: 10...22, unit: "px") {
+                EditorIntSlider(label: "Label size", value: design.customLabelSize, range: 10...22, unit: "px") {
                     design = design.updating(customLabelSize: $0)
                 }
-                EditorIntSlider(label: "Posizione Y etichetta", value: design.customLabelY, range: 36...474, unit: "px") {
+                EditorIntSlider(label: "Label Y position", value: design.customLabelY, range: 36...474, unit: "px") {
                     design = design.updating(customLabelY: $0)
                 }
             }
@@ -277,30 +277,30 @@ struct EditorView: View {
     private var aodAndStatusSection: some View {
         Group {
             Section("Always-On Display (OLED)") {
-                Toggle("Genera schermata Always-On", isOn: Binding(get: { design.enableAOD }, set: { design = design.updating(enableAOD: $0); if !$0 { previewAOD = false } }))
+                Toggle("Generate Always-On screen", isOn: Binding(get: { design.enableAOD }, set: { design = design.updating(enableAOD: $0); if !$0 { previewAOD = false } }))
                 if design.enableAOD {
-                    Toggle("Mostra data su AOD", isOn: Binding(get: { design.aodShowDate }, set: { design = design.updating(aodShowDate: $0) }))
+                    Toggle("Show date on AOD", isOn: Binding(get: { design.aodShowDate }, set: { design = design.updating(aodShowDate: $0) }))
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
-                            Text("Luminosità AOD").font(.caption)
+                            Text("AOD brightness").font(.caption)
                             Spacer()
                             Text("\(Int(design.aodBrightness * 100))%").font(.caption.monospaced()).foregroundColor(.secondary)
                         }
                         Slider(value: Binding(get: { design.aodBrightness }, set: { design = design.updating(aodBrightness: $0) }), in: 0.35...0.85)
                     }
-                    Text("La schermata AOD usa sfondo nero puro e disattiva i secondi per ridurre il consumo della batteria.")
+                    Text("The AOD screen uses a pure black background and hides seconds to preserve battery life.")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
             }
-            Section("Icone di Stato") {
-                Toggle("Avviso Bluetooth scollegato", isOn: Binding(get: { design.showBluetoothOffIcon }, set: { design = design.updating(showBluetoothOffIcon: $0) }))
-                Toggle("Modalità Non Disturbare", isOn: Binding(get: { design.showDndIcon }, set: { design = design.updating(showDndIcon: $0) }))
-                Toggle("Blocco schermo", isOn: Binding(get: { design.showLockIcon }, set: { design = design.updating(showLockIcon: $0) }))
-                EditorColorControl(title: "Colore icone", swatches: WatchfaceRGBColor.accentPresets, selected: design.statusColor) {
+            Section("Status Icons") {
+                Toggle("Bluetooth disconnected alert", isOn: Binding(get: { design.showBluetoothOffIcon }, set: { design = design.updating(showBluetoothOffIcon: $0) }))
+                Toggle("Do Not Disturb mode", isOn: Binding(get: { design.showDndIcon }, set: { design = design.updating(showDndIcon: $0) }))
+                Toggle("Screen lock", isOn: Binding(get: { design.showLockIcon }, set: { design = design.updating(showLockIcon: $0) }))
+                EditorColorControl(title: "Icon color", swatches: WatchfaceRGBColor.accentPresets, selected: design.statusColor) {
                     design = design.updating(statusColor: $0)
                 }
-                EditorIntSlider(label: "Posizione Y icone", value: design.statusY, range: 28...484, unit: "px") {
+                EditorIntSlider(label: "Icons Y position", value: design.statusY, range: 28...484, unit: "px") {
                     design = design.updating(statusY: $0)
                 }
             }
@@ -328,13 +328,13 @@ struct EditorView: View {
                 Button {
                     Haptics.success()
                     viewModel.saveDesignToLibrary(design: design, photo: selectedPhotoImage)
-                    showToast("Salvato nella libreria locale")
+                    showToast(String(localized: "Saved to local library"))
                 } label: {
                     Image(systemName: "bookmark.fill")
                         .frame(width: 24, height: 24)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityLabel("Salva nei miei design")
+                .accessibilityLabel("Save to my designs")
 
                 Button {
                     exportBinary()
@@ -344,13 +344,13 @@ struct EditorView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(viewModel.isBusy)
-                .accessibilityLabel("Esporta file bin")
+                .accessibilityLabel("Export bin file")
 
                 if viewModel.isAuthenticated {
                     Button {
                         generateAndInstall()
                     } label: {
-                        Label(viewModel.isBusy ? "Invio..." : "Installa sul Band", systemImage: "arrow.up.circle.fill")
+                        Label(viewModel.isBusy ? "Sending..." : "Install on Band", systemImage: "arrow.up.circle.fill")
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
@@ -361,7 +361,7 @@ struct EditorView: View {
                         Haptics.light()
                         onRequestBandTab()
                     } label: {
-                        Label("Connetti Band", systemImage: "applewatch")
+                        Label("Connect Band", systemImage: "applewatch")
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
@@ -383,10 +383,10 @@ struct EditorView: View {
                 selectedPhotoImage = image
                 design = design.updating(backgroundMode: .photo)
                 localError = nil
-                showToast("Foto caricata sullo sfondo")
+                showToast(String(localized: "Photo loaded as background"))
             } else {
                 Haptics.warning()
-                localError = "Impossibile caricare la foto selezionata."
+                localError = String(localized: "Unable to load the selected photo.")
             }
         }
     }
@@ -402,7 +402,7 @@ struct EditorView: View {
             lastCompileSummary = String(format: "ID %@ · %.1f KB%@", artifact.info.id, kb, artifact.aodPreview != nil ? " · +AOD" : "")
             viewModel.recordCompiledWatchface(artifact)
             Haptics.success()
-            showToast("File .bin pronto per la condivisione")
+            showToast(String(localized: ".bin file ready to share"))
         } catch {
             Haptics.warning()
             localError = error.localizedDescription
@@ -445,8 +445,8 @@ struct SavedDesignsSheet: View {
                 if viewModel.savedDesigns.isEmpty {
                     EmptyStateBlock(
                         icon: "square.grid.2x2",
-                        title: "Nessun design salvato",
-                        message: "Tocca l'icona segnalibro nell'editor per salvare qui i tuoi quadranti preferiti."
+                        title: "No saved designs",
+                        message: "Tap the bookmark icon in the editor to save your favorite watchfaces here."
                     )
                 } else {
                     ForEach(viewModel.savedDesigns) { saved in
@@ -481,17 +481,17 @@ struct SavedDesignsSheet: View {
                             .padding(.vertical, 2)
                         }
                         .swipeActions {
-                            Button("Elimina", role: .destructive) {
+                            Button("Delete", role: .destructive) {
                                 viewModel.deleteSavedDesign(id: saved.id)
                             }
                         }
                     }
                 }
             }
-            .navigationTitle("I miei design")
+            .navigationTitle("My Designs")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Chiudi") { dismiss() }
+                    Button("Close") { dismiss() }
                 }
             }
         }

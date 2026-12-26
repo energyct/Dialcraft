@@ -9,13 +9,13 @@ public enum WatchfaceParseError: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .tooSmall(let size):
-            return "File watchface troppo piccolo (\(size) byte; minimo 168)."
+            return BandKitL10n.format("Watchface file is too small (%d bytes; minimum 168).", size)
         case .invalidMagic:
-            return "Il file non e' una watchface Xiaomi valida (magic 5A A5 34 12 assente)."
+            return BandKitL10n.string("Not a valid Xiaomi watchface (missing 5A A5 34 12 magic header).")
         case .invalidID:
-            return "ID watchface mancante o non valido nell'header (attese cifre ASCII a 0x28)."
+            return BandKitL10n.string("Missing or invalid watchface ID in header (expected ASCII digits at 0x28).")
         case .missingTitle:
-            return "Titolo watchface non leggibile nell'header."
+            return BandKitL10n.string("Unreadable watchface title in header.")
         }
     }
 }

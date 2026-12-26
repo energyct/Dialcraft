@@ -7,11 +7,23 @@ struct SettingsView: View {
     @State private var showDeleteDesignsConfirm = false
     @State private var showDiagnostics = false
     @State private var showLicensesSheet = false
+    @State private var showAuthKeyGuide = false
 
     private var appVersion: String {
-        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "6"
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "7"
         return "\(short) (\(build))"
+    }
+
+    private var authKeyValidation: Result<Data, AuthKeyValidationError>? {
+        let raw = viewModel.authKeyInput
+        guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return XiaomiCrypto.validateAuthKey(hex: raw)
+    }
+
+    private var isAuthKeyReady: Bool {
+        if case .success = authKeyValidation { return true }
+        return false
     }
 
     var body: some View {
@@ -23,26 +35,29 @@ struct SettingsView: View {
             diagnosticsSection
             aboutSection
         }
-        .navigationTitle("Impostazioni")
+        .navigationTitle("Settings")
         .onDisappear {
             viewModel.clearAuthKeyDraft()
         }
-        .confirmationDialog("Rimuovere la Auth Key dal Keychain?", isPresented: $showDeleteKeyConfirm, titleVisibility: .visible) {
-            Button("Elimina Auth Key", role: .destructive) {
+        .confirmationDialog("Remove Auth Key from Keychain?", isPresented: $showDeleteKeyConfirm, titleVisibility: .visible) {
+            Button("Delete Auth Key", role: .destructive) {
                 Haptics.warning()
                 viewModel.deleteAuthKey()
             }
-            Button("Annulla", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Eliminare tutti i design salvati?", isPresented: $showDeleteDesignsConfirm, titleVisibility: .visible) {
-            Button("Elimina tutto", role: .destructive) {
+        .confirmationDialog("Delete all saved designs?", isPresented: $showDeleteDesignsConfirm, titleVisibility: .visible) {
+            Button("Delete All", role: .destructive) {
                 Haptics.warning()
                 viewModel.clearAllLocalDesigns()
             }
-            Button("Annulla", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }
         .sheet(isPresented: $showLicensesSheet) {
             LicensesSheet()
+        }
+        .sheet(isPresented: $showAuthKeyGuide) {
+            AuthKeyGuideSheet()
         }
     }
 
@@ -69,10 +84,10 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Dialcraft")
                         .font(.headline)
-                    Text("Watchface per Band 11 · v\(appVersion)")
+                    Text("Watchfaces for Band 11 · v\(appVersion)")
                         .font(.caption.monospaced())
                         .foregroundColor(.secondary)
-                    StatusPill(text: "100% LOCALE · OFFLINE", color: .green, icon: "lock.fill")
+                    StatusPill(text: "100% LOCAL · OFFLINE", color: .green, icon: "lock.fill")
                 }
             }
             .padding(.vertical, 4)
@@ -80,63 +95,98 @@ struct SettingsView: View {
     }
 
     private var authKeySection: some View {
-        Section("Auth Key (solo Keychain iOS)") {
+        Section("Auth Key (iOS Keychain only)") {
             HStack {
-                Text("Stato chiave")
+                Text("Key status")
                 Spacer()
                 StatusPill(
-                    text: viewModel.hasSavedAuthKey ? "CONFIGURATA" : "MANCANTE",
+                    text: viewModel.hasSavedAuthKey ? "CONFIGURED" : "MISSING",
                     color: viewModel.hasSavedAuthKey ? .green : .orange,
                     icon: viewModel.hasSavedAuthKey ? "checkmark.shield.fill" : "exclamationmark.shield"
                 )
             }
 
-            SecureField("32 cifre esadecimali (con o senza 0x)", text: $viewModel.authKeyInput)
+            SecureField("32 hex characters (with or without 0x)", text: $viewModel.authKeyInput)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
 
+            if let validation = authKeyValidation {
+                let count = XiaomiCrypto.normalizedAuthKeyHexCount(viewModel.authKeyInput)
+                HStack(alignment: .top, spacing: 6) {
+                    switch validation {
+                    case .success:
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(.green)
+                        Text("Valid 32-character Auth Key ready to save.")
+                            .foregroundColor(.green)
+                    case .failure(let err):
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.red)
+                        Text(err.localizedDescription)
+                            .foregroundColor(.red)
+                    }
+                    Spacer(minLength: 4)
+                    Text("\(count)/32")
+                        .font(.caption2.monospaced().bold())
+                        .foregroundColor(count == 32 && isAuthKeyReady ? .green : .secondary)
+                }
+                .font(.caption)
+            }
+
             HStack(spacing: 12) {
-                Button("Salva nel Keychain") {
+                Button("Save in Keychain") {
                     Haptics.success()
                     viewModel.saveAuthKey()
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(viewModel.authKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!isAuthKeyReady)
 
                 if viewModel.hasSavedAuthKey {
-                    Button("Elimina", role: .destructive) {
+                    Button("Delete", role: .destructive) {
                         showDeleteKeyConfirm = true
                     }
                     .buttonStyle(.bordered)
                 }
             }
 
-            Text("La Auth Key identifica il tuo Band 11 durante l'autenticazione Bluetooth locale. Viene protetta con crittografia hardware del Keychain iOS (solo questo dispositivo, accessibile solo a schermo sbloccato) e mai copiata in file, log o backup.")
+            Button {
+                showAuthKeyGuide = true
+            } label: {
+                Label("How to get your Auth Key", systemImage: "questionmark.circle.fill")
+                    .font(.subheadline.weight(.medium))
+            }
+
+            Text("The Auth Key identifies your Band 11 during local Bluetooth authentication. It is hardware-encrypted in the iOS Keychain (this device only, unlocked only) and never written to files, logs, or backups.")
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
     }
 
     private var privacySection: some View {
-        Section("Privacy e Sicurezza") {
-            guaranteeRow(icon: "wifi.slash", color: .green, text: "Zero server esterni, zero cloud, zero account")
-            guaranteeRow(icon: "eye.slash", color: .green, text: "Zero analytics, tracciamento o pubblicità")
-            guaranteeRow(icon: "key.fill", color: .blue, text: "Auth Key solo nel Keychain cifrato di iOS")
-            guaranteeRow(icon: "shield.lefthalf.filled", color: .blue, text: "Nessun comando firmware o OTA presente")
-            guaranteeRow(icon: "photo", color: .teal, text: "Le foto salvate sono ridotte a 212×520 senza EXIF/GPS")
+        Section("Privacy & Security") {
+            guaranteeRow(icon: "wifi.slash", color: .green, text: "Zero external servers, zero cloud, zero accounts")
+            guaranteeRow(icon: "eye.slash", color: .green, text: "Zero analytics, tracking, or ads")
+            guaranteeRow(icon: "key.fill", color: .blue, text: "Auth Key stored only in encrypted iOS Keychain")
+            guaranteeRow(icon: "shield.lefthalf.filled", color: .blue, text: "No firmware or OTA commands included")
+            guaranteeRow(icon: "photo", color: .teal, text: "Saved photos resized to 212×520 without EXIF/GPS")
         }
     }
 
     private var localDataSection: some View {
-        Section("Dati Locali") {
+        Section("Local Data") {
             HStack {
-                Text("Design salvati")
+                Text("Saved designs")
                 Spacer()
                 Text("\(viewModel.savedDesigns.count)")
                     .foregroundColor(.secondary)
             }
+            if let warning = viewModel.libraryWarning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundColor(.orange)
+            }
             if !viewModel.savedDesigns.isEmpty {
-                Button("Elimina tutti i design locali", role: .destructive) {
+                Button("Delete all local designs", role: .destructive) {
                     showDeleteDesignsConfirm = true
                 }
             }
@@ -145,18 +195,18 @@ struct SettingsView: View {
 
     private var diagnosticsSection: some View {
         Section {
-            DisclosureGroup("Diagnostica avanzata", isExpanded: $showDiagnostics) {
-                Picker("Tipo companion", selection: $viewModel.companionType) {
+            DisclosureGroup("Advanced Diagnostics", isExpanded: $showDiagnostics) {
+                Picker("Companion type", selection: $viewModel.companionType) {
                     ForEach(CompanionDeviceType.allCases) { type in
                         Text(type.displayName).tag(type)
                     }
                 }
-                TextField("app_device_id opzionale", text: $viewModel.appDeviceIDInput)
+                TextField("Optional app_device_id", text: $viewModel.appDeviceIDInput)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
                     .font(.footnote.monospaced())
 
-                Button("Copia report sanitizzato") {
+                Button("Copy sanitized report") {
                     Haptics.light()
                     viewModel.copyDiagnosticReport()
                 }
@@ -164,7 +214,7 @@ struct SettingsView: View {
                 if !viewModel.bluetooth.gattServices.isEmpty {
                     ForEach(viewModel.bluetooth.gattServices) { service in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Servizio \(service.uuid)").font(.caption.monospaced().bold())
+                            Text("Service \(service.uuid)").font(.caption.monospaced().bold())
                             ForEach(service.characteristics) { char in
                                 Text("  \(char.uuid) [\(char.properties.joined(separator: ", "))]")
                                     .font(.caption2.monospaced())
@@ -186,19 +236,19 @@ struct SettingsView: View {
     }
 
     private var aboutSection: some View {
-        Section("Informazioni") {
+        Section("About") {
             Button {
                 showLicensesSheet = true
             } label: {
-                Label("Licenze open source e note legali", systemImage: "doc.text")
+                Label("Open-source licenses & legal notes", systemImage: "doc.text")
             }
-            Text("App indipendente compatibile con Xiaomi Smart Band 11. Non affiliata, approvata o sponsorizzata da Xiaomi.")
+            Text("Independent app compatible with Xiaomi Smart Band 11. Not affiliated with, endorsed by, or sponsored by Xiaomi.")
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
     }
 
-    private func guaranteeRow(icon: String, color: Color, text: String) -> some View {
+    private func guaranteeRow(icon: String, color: Color, text: LocalizedStringKey) -> some View {
         Label {
             Text(text).font(.footnote)
         } icon: {
@@ -213,22 +263,22 @@ private struct LicensesSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Riferimenti Open Source (studio clean-room)") {
+                Section("Open-Source References (clean-room)") {
                     licenseRow(name: "Gadgetbridge", license: "AGPL-3.0-or-later", url: "codeberg.org/Freeyourgadget/Gadgetbridge")
                     licenseRow(name: "Aem2512/Facet", license: "GPL-3.0 / link AGPL-3.0-or-later", url: "github.com/Aem2512/Facet")
-                    licenseRow(name: "AstroBox-NG", license: "AGPL-3.0 (con attribuzione)", url: "github.com/AstralSightStudios/AstroBox-NG")
+                    licenseRow(name: "AstroBox-NG", license: "AGPL-3.0 (with attribution)", url: "github.com/AstralSightStudios/AstroBox-NG")
                     licenseRow(name: "vela-band-facekit", license: "MIT", url: "github.com/aadct/vela-band-facekit")
                 }
-                Section("Note e Marchi") {
-                    Text("Nessun codice o grafica di applicazioni proprietarie è stato decompilato o copiato. Tutti i nomi di prodotti e marchi appartengono ai rispettivi proprietari e sono citati esclusivamente a scopo descrittivo di compatibilità.")
+                Section("Notes & Trademarks") {
+                    Text("No code or graphic assets from proprietary apps were decompiled or copied. All product names and trademarks belong to their respective owners and are used solely for compatibility identification.")
                         .font(.footnote)
                         .foregroundColor(.secondary)
                 }
             }
-            .navigationTitle("Licenze e Note")
+            .navigationTitle("Licenses & Notes")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Chiudi") { dismiss() }
+                    Button("Close") { dismiss() }
                 }
             }
         }

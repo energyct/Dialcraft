@@ -34,7 +34,7 @@ struct StatusPill: View {
                 Image(systemName: icon)
                     .font(.system(size: 9, weight: .bold))
             }
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .font(.caption2.weight(.bold))
         }
         .padding(.horizontal, 8)
@@ -100,7 +100,7 @@ struct BandBezelPreview: View {
         }
         .scaleEffect(scale)
         .frame(width: (width + 18) * scale, height: (height + 18) * scale)
-        .accessibilityLabel("Anteprima quadrante Xiaomi Smart Band 11")
+        .accessibilityLabel("Xiaomi Smart Band 11 watchface preview")
     }
 }
 
@@ -159,7 +159,7 @@ struct MetricSlotBadge: View {
                         .font(.caption.weight(.semibold))
                         .foregroundColor(.primary)
                         .lineLimit(1)
-                    Text(slot.kind == .none ? "Vuoto" : (slot.kind.supportsProgressGraphic ? slot.style.displayName : "Icona"))
+                    Text(slot.kind == .none ? LocalizedStringKey("Empty") : (slot.kind.supportsProgressGraphic ? LocalizedStringKey(slot.style.displayName) : LocalizedStringKey("Icon")))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .lineLimit(1)
@@ -200,8 +200,8 @@ struct MetricSlotBadge: View {
 /// Blocco stato vuoto compatibile con iOS 16+.
 struct EmptyStateBlock: View {
     let icon: String
-    let title: String
-    let message: String
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 8) {

@@ -11,6 +11,7 @@ struct HomeView: View {
 
     @State private var isImportingWatchface = false
     @State private var showLibrarySheet = false
+    @State private var showAuthKeyGuide = false
 
     private let actionColumns = [
         GridItem(.flexible(), spacing: 12),
@@ -21,6 +22,9 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 heroSection
+                if let warning = viewModel.libraryWarning {
+                    libraryWarningBanner(warning)
+                }
                 if let banner = viewModel.statusBanner {
                     statusCallout(banner)
                 }
@@ -46,7 +50,7 @@ struct HomeView: View {
                         Circle()
                             .fill(viewModel.isAuthenticated ? Color.green : (viewModel.bluetooth.isConnected ? Color.blue : Color.secondary.opacity(0.5)))
                             .frame(width: 8, height: 8)
-                        Text(viewModel.isAuthenticated ? "Connesso" : "Band")
+                        Text(viewModel.isAuthenticated ? "Connected" : "Band")
                             .font(.subheadline.weight(.medium))
                     }
                 }
@@ -57,7 +61,7 @@ struct HomeView: View {
                 } label: {
                     Image(systemName: "square.grid.2x2")
                 }
-                .accessibilityLabel("Apri libreria design")
+                .accessibilityLabel("Open design library")
             }
         }
         .fileImporter(
@@ -78,6 +82,9 @@ struct HomeView: View {
                 }
             )
         }
+        .sheet(isPresented: $showAuthKeyGuide) {
+            AuthKeyGuideSheet()
+        }
     }
 
     private var heroSection: some View {
@@ -89,15 +96,15 @@ struct HomeView: View {
         let ctaIcon: String
         let ctaAction: () -> Void
         if !viewModel.hasSavedAuthKey {
-            ctaTitle = "Configura Auth Key"
+            ctaTitle = "Configure Auth Key"
             ctaIcon = "key.fill"
             ctaAction = onOpenSettings
         } else if !viewModel.isAuthenticated {
-            ctaTitle = "Connetti il Band"
+            ctaTitle = "Connect Band"
             ctaIcon = "dot.radiowaves.left.and.right"
             ctaAction = onOpenBand
         } else {
-            ctaTitle = "Nuovo Quadrante"
+            ctaTitle = "New Watchface"
             ctaIcon = "plus.circle.fill"
             ctaAction = {
                 viewModel.openInEditor(design: .oceanDigital)
@@ -120,6 +127,31 @@ struct HomeView: View {
                 Haptics.light()
                 ctaAction()
             }
+        )
+    }
+
+    private func libraryWarningBanner(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundColor(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Design library protected")
+                    .font(.caption.weight(.bold))
+                Text(message)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.orange.opacity(0.12))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.orange.opacity(0.4), lineWidth: 1)
         )
     }
 
@@ -146,13 +178,13 @@ struct HomeView: View {
 
     private var quickActionsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Azioni rapide")
+            sectionTitle("Quick Actions")
             LazyVGrid(columns: actionColumns, spacing: 12) {
                 HomeQuickActionTile(
                     icon: "paintbrush.pointed.fill",
                     tint: .cyan,
-                    title: "Crea quadrante",
-                    subtitle: "Editor completo 212×520"
+                    title: "Create watchface",
+                    subtitle: "Full 212×520 studio"
                 ) {
                     Haptics.light()
                     onOpenEditor()
@@ -160,8 +192,8 @@ struct HomeView: View {
                 HomeQuickActionTile(
                     icon: "doc.badge.plus",
                     tint: .blue,
-                    title: "Importa .bin",
-                    subtitle: "Carica file già pronto"
+                    title: "Import .bin",
+                    subtitle: "Load existing file"
                 ) {
                     Haptics.light()
                     isImportingWatchface = true
@@ -169,22 +201,22 @@ struct HomeView: View {
                 HomeQuickActionTile(
                     icon: "bookmark.fill",
                     tint: .indigo,
-                    title: "I miei design",
-                    subtitle: "Riapri e gestisci",
+                    title: "My Designs",
+                    subtitle: "Reopen & manage",
                     badgeText: "\(viewModel.savedDesigns.count)"
                 ) {
                     Haptics.light()
                     showLibrarySheet = true
                 }
                 HomeQuickActionTile(
-                    icon: "applewatch",
+                    icon: viewModel.hasSavedAuthKey ? "applewatch" : "questionmark.circle.fill",
                     tint: viewModel.isAuthenticated ? .green : .orange,
-                    title: "Il mio Band",
-                    subtitle: viewModel.isAuthenticated ? "Gestisci quadranti" : "Connetti via BLE",
+                    title: viewModel.hasSavedAuthKey ? "My Band" : "Auth Key Guide",
+                    subtitle: viewModel.hasSavedAuthKey ? (viewModel.isAuthenticated ? "Manage watchfaces" : "Connect via BLE") : "Step-by-step setup",
                     badgeText: viewModel.installedWatchfaces.isEmpty ? nil : "\(viewModel.installedWatchfaces.count)"
                 ) {
                     Haptics.light()
-                    onOpenBand()
+                    if viewModel.hasSavedAuthKey { onOpenBand() } else { showAuthKeyGuide = true }
                 }
             }
         }
@@ -216,11 +248,11 @@ struct HomeView: View {
     private var savedDesignsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                sectionTitle("I tuoi design")
+                sectionTitle("Your designs")
                 StatusPill(text: "\(viewModel.savedDesigns.count)", color: .indigo)
                 Spacer()
                 if !viewModel.savedDesigns.isEmpty {
-                    Button("Vedi tutti") {
+                    Button("See all") {
                         showLibrarySheet = true
                     }
                     .font(.caption.weight(.semibold))
@@ -229,12 +261,12 @@ struct HomeView: View {
 
             if viewModel.savedDesigns.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("Nessun design salvato", systemImage: "sparkles.rectangle.stack")
+                    Label("No saved designs yet", systemImage: "sparkles.rectangle.stack")
                         .font(.subheadline.weight(.semibold))
-                    Text("Crea il tuo primo quadrante personalizzato con ora, secondi, data, salute, meteo e Always-On Display.")
+                    Text("Create your first custom watchface with time, seconds, date, health rings, weather, and Always-On Display.")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Button("Apri l'Editor") {
+                    Button("Open Studio Editor") {
                         Haptics.light()
                         onOpenEditor()
                     }
@@ -285,7 +317,7 @@ struct HomeView: View {
 
     private var featuredPresetsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Modelli pronti all'uso")
+            sectionTitle("Featured presets")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(WatchfaceDesign.allPresets, id: \.title) { preset in
@@ -313,25 +345,25 @@ struct HomeView: View {
 
     private var overviewAndInfoSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("Panoramica e informazioni")
+            sectionTitle("Overview & info")
             HStack(spacing: 10) {
-                HomeStatPill(value: "\(viewModel.savedDesigns.count)", label: "Design salvati", icon: "square.grid.2x2.fill", color: .indigo)
+                HomeStatPill(value: "\(viewModel.savedDesigns.count)", label: "Saved designs", icon: "square.grid.2x2.fill", color: .indigo)
                 HomeStatPill(
                     value: viewModel.installedWatchfaces.isEmpty ? "—" : "\(viewModel.installedWatchfaces.count)",
-                    label: "Sul Band",
+                    label: "On band",
                     icon: "applewatch",
                     color: .green
                 )
-                HomeStatPill(value: "100%", label: "Locale", icon: "lock.shield.fill", color: .cyan)
+                HomeStatPill(value: "100%", label: "Local", icon: "lock.shield.fill", color: .cyan)
             }
 
             VStack(alignment: .leading, spacing: 12) {
                 if let activeName = viewModel.activeBandWatchfaceName {
-                    infoRow(icon: "checkmark.seal.fill", color: .green, title: "Quadrante attivo sul Band", detail: activeName)
+                    infoRow(icon: "checkmark.seal.fill", color: .green, title: "Active watchface on band", detail: LocalizedStringKey(activeName))
                 }
-                infoRow(icon: "rectangle.portrait", color: .cyan, title: "Display supportato", detail: "Xiaomi Smart Band 11 · 212×520 px (R=106 OLED)")
-                infoRow(icon: "exclamationmark.triangle.fill", color: .orange, title: "Prima di connetterti", detail: "Chiudi forzatamente Mi Fitness: su iOS due app non condividono la sessione BLE.")
-                infoRow(icon: "hand.raised.fill", color: .blue, title: "Privacy garantita", detail: "Zero server esterni e nessun comando firmware/OTA. La Auth Key resta solo nel Keychain iOS.")
+                infoRow(icon: "rectangle.portrait", color: .cyan, title: "Supported display", detail: "Xiaomi Smart Band 11 · 212×520 px (R=106 OLED)")
+                infoRow(icon: "exclamationmark.triangle.fill", color: .orange, title: "Before connecting", detail: "Force-close Mi Fitness: iOS does not allow two apps to share the BLE session.")
+                infoRow(icon: "hand.raised.fill", color: .blue, title: "Privacy guarantee", detail: "Zero external servers and no firmware/OTA commands. Your Auth Key stays strictly in the iOS Keychain.")
             }
             .padding(16)
             .background(
@@ -345,13 +377,13 @@ struct HomeView: View {
         }
     }
 
-    private func sectionTitle(_ text: String) -> some View {
+    private func sectionTitle(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.title3.weight(.bold))
             .foregroundColor(.primary)
     }
 
-    private func infoRow(icon: String, color: Color, title: String, detail: String) -> some View {
+    private func infoRow(icon: String, color: Color, title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))

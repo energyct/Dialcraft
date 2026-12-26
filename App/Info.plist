@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>it</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>Dialcraft</string>
 	<key>CFBundleExecutable</key>
@@ -12,6 +12,11 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>it</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -25,9 +30,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Dialcraft (watchface per Xiaomi Smart Band 11) utilizza il Bluetooth locale per connettersi direttamente al tuo Band e installare i tuoi quadranti. Nessun dato viene inviato a server esterni.</string>
+	<string>Dialcraft (watchface studio for Xiaomi Smart Band 11) uses local Bluetooth to connect directly to your band and install custom watchfaces. No data is sent to external servers.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Dialcraft (watchface per Xiaomi Smart Band 11) utilizza il Bluetooth locale per leggere stato, batteria e lista dei quadranti del tuo Band senza server esterni.</string>
+	<string>Dialcraft (watchface studio for Xiaomi Smart Band 11) uses local Bluetooth to read status, battery, and installed watchfaces from your band without external servers.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>

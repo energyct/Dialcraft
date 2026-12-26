@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "BandKit",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v16),
         .macOS(.v13),
@@ -15,7 +16,10 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "BandKit"
+            name: "BandKit",
+            resources: [
+                .process("Resources"),
+            ]
         ),
         .testTarget(
             name: "BandKitTests",

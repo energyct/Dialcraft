@@ -1,6 +1,6 @@
 name: Dialcraft
 options:
-  bundleIdPrefix: com.personal
+  bundleIdPrefix: io.github.energyct
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
@@ -12,8 +12,8 @@ settings:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1"
     SUPPORTS_MACCATALYST: NO
-    MARKETING_VERSION: "1.2.0"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.3.0"
+    CURRENT_PROJECT_VERSION: "7"
 targets:
   Dialcraft:
     type: application
@@ -27,7 +27,7 @@ targets:
         product: BandKit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.personal.band11face
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.energyct.dialcraft
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_VERSION: "5.9"

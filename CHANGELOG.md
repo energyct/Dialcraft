@@ -4,6 +4,20 @@ All notable changes to **Dialcraft** (watchface studio for Xiaomi Smart Band 11)
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-26
+
+### Added
+- **Safe design index storage (`DesignIndexStore`)**: prevents silent data loss if `designs.json` becomes unreadable or corrupted — preserves a timestamped backup (`designs.backup-YYYYMMDD-HHmmss.json`) and blocks overwrites until resolved, surfacing a clear warning banner in Home and Settings.
+- **In-app Auth Key setup guide (`AuthKeyGuideSheet`)**: 4-step walkthrough with links to community documentation (`Gadgetbridge`, `huami-token`) and live inline hex validation (`X/32` counter + specific error explanations for invalid prefix, length, non-hex characters, or whitespace/formatting).
+- **English + Italian localization via Xcode String Catalogs**: `App/Localizable.xcstrings`, `App/InfoPlist.xcstrings`, and `BandKit/Sources/BandKit/Resources/Localizable.xcstrings` (`defaultLocalization: "en"`, full Italian `it` translations).
+- **Visual README showcase banner** (`docs/images/showcase.png`).
+- **Firmware Compatibility Report** GitHub Issue template (`.github/ISSUE_TEMPLATE/compatibility_report.yml`) and explicit AGPL-3.0 / App Store licensing note in `README.md`.
+- Unit tests in `DesignIndexStoreTests` and expanded `AuthKeyValidation` tests in `XiaomiCryptoTests`.
+
+### Changed
+- **Permanent Bundle ID**: migrated from `com.personal.band11face` to `io.github.energyct.dialcraft` (Keychain service `io.github.energyct.dialcraft.authkey`, with legacy service read fallback).
+- Primary local design storage folder updated to `Application Support/Dialcraft` with one-time copy migration from `Band11Face`.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added

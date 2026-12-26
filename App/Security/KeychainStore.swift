@@ -8,17 +8,18 @@ enum KeychainError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unexpectedStatus(let status):
-            return "Errore Keychain (codice \(status))."
+            return String(format: String(localized: "Keychain error (code %d)."), status)
         case .invalidStoredKey:
-            return "La Auth Key salvata nel Keychain non ha lunghezza valida (16 byte)."
+            return String(localized: "The saved Auth Key does not have a valid length (16 bytes).")
         }
     }
 }
 
-/// Archivio esclusivo della Auth Key nel Keychain iOS.
-/// Non usa `kSecAttrAccessGroup` personalizzati cosi' funziona anche con Apple ID gratuito (sideloading).
+/// Exclusive Keychain storage for the 16-byte BLE Auth Key.
+/// Uses no custom `kSecAttrAccessGroup` so free Apple ID sideloading works out of the box.
 struct KeychainStore {
-    private let service = "com.personal.band11face.authkey"
+    private let service = "io.github.energyct.dialcraft.authkey"
+    private let legacyService = "com.personal.band11face.authkey"
     private let account = "band11-default"
 
     func saveAuthKey(_ key: Data) throws {
@@ -32,7 +33,6 @@ struct KeychainStore {
             kSecAttrAccount as String: account,
         ]
 
-        // Elimina eventuale voce precedente prima di inserire la nuova.
         SecItemDelete(baseQuery as CFDictionary)
 
         var addQuery = baseQuery
@@ -46,9 +46,35 @@ struct KeychainStore {
     }
 
     func loadAuthKey() throws -> Data? {
+        if let current = try loadKey(forService: service) {
+            return current
+        }
+        // Seamless migration fallback if reading under the legacy service name on an existing install.
+        return try loadKey(forService: legacyService)
+    }
+
+    func deleteAuthKey() throws {
+        for svc in [service, legacyService] {
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: svc,
+                kSecAttrAccount as String: account,
+            ]
+            let status = SecItemDelete(query as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else {
+                throw KeychainError.unexpectedStatus(status)
+            }
+        }
+    }
+
+    func hasAuthKey() -> Bool {
+        (try? loadAuthKey()) != nil
+    }
+
+    private func loadKey(forService targetService: String) throws -> Data? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: targetService,
             kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
@@ -66,21 +92,5 @@ struct KeychainStore {
             throw KeychainError.invalidStoredKey
         }
         return data
-    }
-
-    func deleteAuthKey() throws {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw KeychainError.unexpectedStatus(status)
-        }
-    }
-
-    func hasAuthKey() -> Bool {
-        (try? loadAuthKey()) != nil
     }
 }

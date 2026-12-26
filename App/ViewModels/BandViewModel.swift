@@ -33,6 +33,7 @@ final class BandViewModel: ObservableObject {
 
     // Libreria locale design (solo template grafici non sensibili)
     @Published private(set) var savedDesigns: [SavedWatchfaceDesign] = []
+    @Published private(set) var libraryWarning: String?
 
     // Stato condiviso dell'editor (per aprire design e preset direttamente dalla Home)
     @Published var editorDesign: WatchfaceDesign = .oceanDigital
@@ -41,7 +42,13 @@ final class BandViewModel: ObservableObject {
     init() {
         Self.cleanupTemporaryExports()
         hasSavedAuthKey = keychain.hasAuthKey()
-        savedDesigns = designLibrary.loadAll()
+        do {
+            savedDesigns = try designLibrary.loadAll()
+        } catch {
+            savedDesigns = []
+            libraryWarning = error.localizedDescription
+            appendLog(SanitizedLogEntry(message: "Design library load failed: \(error.localizedDescription)"))
+        }
 
         bluetooth.objectWillChange
             .sink { [weak self] _ in
@@ -93,19 +100,23 @@ final class BandViewModel: ObservableObject {
     }
 
     func saveAuthKey() {
-        guard let parsed = XiaomiCrypto.parseAuthKey(hex: authKeyInput) else {
-            statusBanner = SessionError.invalidAuthKey.localizedDescription
+        let parsed: Data
+        switch XiaomiCrypto.validateAuthKey(hex: authKeyInput) {
+        case .success(let data):
+            parsed = data
+        case .failure(let validationError):
+            statusBanner = validationError.localizedDescription
             return
         }
         do {
             try keychain.saveAuthKey(parsed)
             authKeyInput = ""
             hasSavedAuthKey = true
-            statusBanner = "Auth Key salvata nel Keychain cifrato di iOS."
-            appendLog(SanitizedLogEntry(message: "Auth Key aggiornata nel Keychain (contenuto non registrato)"))
+            statusBanner = String(localized: "Auth Key saved in iOS Keychain.")
+            appendLog(SanitizedLogEntry(message: "Auth Key updated in Keychain (content not logged)"))
         } catch {
             statusBanner = error.localizedDescription
-            appendLog(SanitizedLogEntry(message: "Salvataggio Keychain fallito: \(error.localizedDescription)"))
+            appendLog(SanitizedLogEntry(message: "Keychain save failed: \(error.localizedDescription)"))
         }
     }
 
@@ -114,8 +125,8 @@ final class BandViewModel: ObservableObject {
             try keychain.deleteAuthKey()
             authKeyInput = ""
             hasSavedAuthKey = false
-            statusBanner = "Auth Key rimossa dal Keychain."
-            appendLog(SanitizedLogEntry(message: "Auth Key eliminata dal Keychain"))
+            statusBanner = String(localized: "Auth Key removed from Keychain.")
+            appendLog(SanitizedLogEntry(message: "Auth Key deleted from Keychain"))
         } catch {
             statusBanner = error.localizedDescription
         }
@@ -153,9 +164,11 @@ final class BandViewModel: ObservableObject {
     func saveDesignToLibrary(design: WatchfaceDesign, photo: UIImage?) {
         do {
             savedDesigns = try designLibrary.save(design: design, photo: photo)
-            statusBanner = "Design \"\(design.title)\" salvato sul dispositivo."
+            libraryWarning = nil
+            statusBanner = String(format: String(localized: "Design \"%@\" saved on device."), design.title)
         } catch {
-            statusBanner = "Salvataggio design fallito: \(error.localizedDescription)"
+            libraryWarning = error.localizedDescription
+            statusBanner = error.localizedDescription
         }
     }
 
@@ -166,9 +179,11 @@ final class BandViewModel: ObservableObject {
     func deleteSavedDesign(id: UUID) {
         do {
             savedDesigns = try designLibrary.delete(id: id)
-            statusBanner = "Design eliminato."
+            libraryWarning = nil
+            statusBanner = String(localized: "Design deleted.")
         } catch {
-            statusBanner = "Eliminazione fallita: \(error.localizedDescription)"
+            libraryWarning = error.localizedDescription
+            statusBanner = error.localizedDescription
         }
     }
 
@@ -176,9 +191,10 @@ final class BandViewModel: ObservableObject {
         do {
             try designLibrary.deleteAll()
             savedDesigns = []
-            statusBanner = "Tutti i design locali sono stati eliminati."
+            libraryWarning = nil
+            statusBanner = String(localized: "All local designs have been deleted.")
         } catch {
-            statusBanner = "Pulizia libreria fallita: \(error.localizedDescription)"
+            statusBanner = error.localizedDescription
         }
     }
 
@@ -199,9 +215,9 @@ final class BandViewModel: ObservableObject {
             do {
                 try await bluetooth.connectAndInspect(deviceID: device.id)
                 if bluetooth.hasRequiredV2Characteristics {
-                    statusBanner = "Trovate caratteristiche BLE V2 (005E/005F) sotto FE95."
+                    statusBanner = String(localized: "Found BLE V2 characteristics (005E/005F) under FE95.")
                 } else {
-                    statusBanner = "Connesso: controlla gli UUID in Impostazioni → Diagnostica."
+                    statusBanner = String(localized: "Connected: check discovered UUIDs in Settings → Diagnostics.")
                 }
             } catch {
                 statusBanner = error.localizedDescription
@@ -223,7 +239,7 @@ final class BandViewModel: ObservableObject {
             defer { isBusy = false }
             do {
                 guard let key = try keychain.loadAuthKey() else {
-                    statusBanner = "Configura prima la Auth Key nella scheda Impostazioni."
+                    statusBanner = String(localized: "Configure your Auth Key in Settings first.")
                     return
                 }
                 try await bluetooth.connectAndInspect(deviceID: device.id)
@@ -240,7 +256,7 @@ final class BandViewModel: ObservableObject {
                 deviceInfo = result.0
                 battery = result.1
                 sessionPhase = activeSession.phase
-                statusBanner = "Connesso e autenticato!"
+                statusBanner = String(localized: "Connected and authenticated!")
 
                 if let faces = try? await activeSession.listWatchfaces() {
                     installedWatchfaces = faces
@@ -261,7 +277,7 @@ final class BandViewModel: ObservableObject {
             defer { isBusy = false }
             do {
                 battery = try await activeSession.refreshBattery()
-                statusBanner = "Batteria aggiornata."
+                statusBanner = String(localized: "Battery updated.")
             } catch {
                 statusBanner = error.localizedDescription
             }
@@ -287,7 +303,7 @@ final class BandViewModel: ObservableObject {
                 selectedWatchfaceInfo = info
                 selectedWatchfaceData = data
                 uploadProgress = nil
-                statusBanner = "Watchface pronta: \(info.title) (ID \(info.id))."
+                statusBanner = String(format: String(localized: "Watchface ready: %@ (ID %@)."), info.title, info.id)
                 appendLog(SanitizedLogEntry(message: "File selezionato: id=\(info.id), size=\(info.fileSize) B, ver=\(info.versionCode)"))
             } catch {
                 selectedWatchfaceName = nil
@@ -305,7 +321,7 @@ final class BandViewModel: ObservableObject {
         selectedWatchfaceData = artifact.data
         uploadProgress = nil
         let kb = Double(artifact.info.fileSize) / 1024.0
-        statusBanner = String(format: "Watchface compilata: %@ (ID %@, %.1f KB).", artifact.info.title, artifact.info.id, kb)
+        statusBanner = String(format: String(localized: "Watchface compiled: %@ (ID %@, %.1f KB)."), artifact.info.title, artifact.info.id, kb)
         appendLog(SanitizedLogEntry(message: "Editor compilato: id=\(artifact.info.id), size=\(artifact.info.fileSize) B"))
     }
 
@@ -331,7 +347,7 @@ final class BandViewModel: ObservableObject {
                 installedWatchfaces = updated
                 sessionPhase = activeSession.phase
                 uploadProgress = nil
-                statusBanner = "Watchface installata e attiva sul Band!"
+                statusBanner = String(localized: "Watchface installed and active on band!")
             } catch {
                 sessionPhase = activeSession.phase
                 uploadProgress = nil
@@ -348,7 +364,7 @@ final class BandViewModel: ObservableObject {
             defer { isBusy = false }
             do {
                 installedWatchfaces = try await activeSession.listWatchfaces()
-                statusBanner = "Lista quadranti aggiornata (\(installedWatchfaces.count))."
+                statusBanner = String(format: String(localized: "Watchface list updated (%d)."), installedWatchfaces.count)
             } catch {
                 statusBanner = error.localizedDescription
             }
@@ -364,7 +380,7 @@ final class BandViewModel: ObservableObject {
             do {
                 let ok = try await activeSession.setWatchface(id: id)
                 installedWatchfaces = activeSession.lastInstalledWatchfaces
-                statusBanner = ok ? "Quadrante attivato." : "Il Band non ha confermato l'attivazione."
+                statusBanner = ok ? String(localized: "Watchface activated.") : String(localized: "The band did not confirm activation.")
             } catch {
                 statusBanner = error.localizedDescription
             }
@@ -380,7 +396,7 @@ final class BandViewModel: ObservableObject {
             do {
                 let ok = try await activeSession.removeWatchface(id: id)
                 installedWatchfaces = activeSession.lastInstalledWatchfaces
-                statusBanner = ok ? "Quadrante rimosso." : "Il Band non ha confermato la rimozione."
+                statusBanner = ok ? String(localized: "Watchface removed.") : String(localized: "The band did not confirm removal.")
             } catch {
                 statusBanner = error.localizedDescription
             }
@@ -395,7 +411,7 @@ final class BandViewModel: ObservableObject {
         battery = nil
         installedWatchfaces = []
         uploadProgress = nil
-        statusBanner = "Disconnesso."
+        statusBanner = String(localized: "Disconnected.")
     }
 
     /// Report sanitizzato: NON include mai Auth Key, seriale del dispositivo o dati personali.
@@ -433,7 +449,7 @@ final class BandViewModel: ObservableObject {
             lines.append("\(formatter.string(from: entry.timestamp)) \(entry.message)")
         }
         UIPasteboard.general.string = lines.joined(separator: "\n")
-        statusBanner = "Report diagnostico copiato (nessuna chiave o seriale incluso)."
+        statusBanner = String(localized: "Sanitized diagnostic report copied (no key or serial included).")
     }
 
     private func appendLog(_ entry: SanitizedLogEntry) {

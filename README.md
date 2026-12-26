@@ -22,6 +22,9 @@
   <p>
     No third-party servers &bull; No cloud accounts &bull; No analytics &bull; No ads &bull; No firmware/OTA code
   </p>
+
+  <br />
+  <img src="docs/images/showcase.png" alt="Dialcraft watchface showcase for Xiaomi Smart Band 11" width="840" />
 </div>
 
 ---
@@ -75,13 +78,17 @@
 
 | Component | Details |
 | :--- | :--- |
-| **Verified Watch** | Xiaomi Smart Band 11 (`M2616B1`, firmware `4.200.086`) |
+| **Verified Watch** | Xiaomi Smart Band 11 (`M2616B1`, firmware **`4.200.086`**) |
+| **Other Firmwares / Variants** | *Unverified — help us test!* (see below) |
 | **Display Geometry** | `212 × 520 px`, capsule corner radius `R = 106 px` (OLED) |
 | **Watchface Container** | Native Xiaomi `5A A5 34 12` (`0x16 = 1`, 160-byte screen header, BGRA RLE4 `0x5AA521E0`) |
+| **App Languages** | English & Italian (via Xcode String Catalogs `.xcstrings`) |
 | **iOS Requirement** | iOS `16.0+` (no jailbreak required) |
 | **Dependencies** | Apple SDK frameworks only — zero external Swift packages |
 
-> **Verified end-to-end on real hardware**: BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Dialcraft.
+> **Verified end-to-end on real hardware (`M2616B1`, FW `4.200.086`)**: BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Dialcraft.
+>
+> **Tested on another firmware or hardware revision?** Only **`4.200.086`** has been verified so far. Open **Settings → Copy Diagnostic Report** (which automatically omits your serial number and Auth Key) and submit a [**Firmware Compatibility Report**](https://github.com/energyct/Dialcraft/issues/new?template=compatibility_report.yml).
 
 ---
 
@@ -199,5 +206,7 @@ Dialcraft is an independent clean-room implementation. No code or graphical asse
 ## License & Disclaimer
 
 Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [`LICENSE`](LICENSE) for the full text.
+
+> **App Store & Licensing Note:** AGPL-3.0 (inherited from upstream open-source references such as Gadgetbridge and AstroBox-NG) is generally **incompatible with Apple App Store distribution terms** due to DRM/re-distribution restrictions. For this reason, Dialcraft is intentionally **not distributed on the App Store** and is instead released as open-source code and unsigned `.ipa` builds on GitHub for personal sideloading. If you plan to distribute a derivative work on the App Store, verify licensing compatibility with every upstream dependency and obtain appropriate permissions first.
 
 *Dialcraft is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Xiaomi Inc. All product names, logos, and brands are property of their respective owners and are used strictly for compatibility identification.*

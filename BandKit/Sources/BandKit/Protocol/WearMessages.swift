@@ -56,16 +56,16 @@ public enum PrepareStatus: UInt64, Equatable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .ready: return "Pronto"
-        case .busy: return "Band occupato"
-        case .duplicated: return "Watchface gia' presente"
-        case .lowStorage: return "Memoria insufficiente"
-        case .lowBattery: return "Batteria troppo bassa"
-        case .downgrade: return "Versione inferiore a quella installata"
-        case .opNotSupport: return "Operazione non supportata"
-        case .exceedQuantityLimit: return "Numero massimo di quadranti raggiunto"
-        case .networkError: return "Errore di rete sul dispositivo"
-        case .failed: return "Operazione rifiutata"
+        case .ready: return BandKitL10n.string("Ready")
+        case .busy: return BandKitL10n.string("Band is busy")
+        case .duplicated: return BandKitL10n.string("Watchface already installed")
+        case .lowStorage: return BandKitL10n.string("Insufficient storage")
+        case .lowBattery: return BandKitL10n.string("Battery too low")
+        case .downgrade: return BandKitL10n.string("Version older than installed")
+        case .opNotSupport: return BandKitL10n.string("Operation not supported")
+        case .exceedQuantityLimit: return BandKitL10n.string("Maximum watchface count reached")
+        case .networkError: return BandKitL10n.string("Device network error")
+        case .failed: return BandKitL10n.string("Operation rejected")
         }
     }
 }
@@ -80,10 +80,10 @@ public enum InstallResultCode: UInt64, Equatable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .verifyFailed: return "Verifica fallita (firma/integrita')"
-        case .installFailed: return "Installazione fallita sul Band"
-        case .installSuccess: return "Installata con successo"
-        case .installUsed: return "Installata e gia' attivata"
+        case .verifyFailed: return BandKitL10n.string("Verification failed (signature/integrity)")
+        case .installFailed: return BandKitL10n.string("Installation failed on the band")
+        case .installSuccess: return BandKitL10n.string("Installed successfully")
+        case .installUsed: return BandKitL10n.string("Installed and activated")
         }
     }
 }
@@ -112,10 +112,10 @@ public enum ChargeStatus: UInt64, Equatable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .unknown: return "Sconosciuto"
-        case .charging: return "In carica"
-        case .notCharging: return "Non in carica"
-        case .full: return "Carica completa"
+        case .unknown: return BandKitL10n.string("Unknown")
+        case .charging: return BandKitL10n.string("Charging")
+        case .notCharging: return BandKitL10n.string("Not charging")
+        case .full: return BandKitL10n.string("Fully charged")
         }
     }
 }

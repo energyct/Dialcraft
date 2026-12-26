@@ -31,7 +31,7 @@ struct HomeHeroCard: View {
                 }
 
                 StatusPill(
-                    text: isAuthenticated ? "CONNESSO" : (isBluetoothConnected ? "COLLEGATO" : "PRONTO"),
+                    text: isAuthenticated ? "CONNECTED" : (isBluetoothConnected ? "LINKED" : "READY"),
                     color: isAuthenticated ? .green : (isBluetoothConnected ? .cyan : .mint),
                     icon: isAuthenticated ? "checkmark.circle.fill" : (isBluetoothConnected ? "dot.radiowaves.left.and.right" : "sparkles")
                 )
@@ -50,7 +50,7 @@ struct HomeHeroCard: View {
                             .tint(battery.capacity < 20 ? .red : .mint)
                     }
                 } else {
-                    Text(hasSavedAuthKey ? sessionStatus : "Configura la Auth Key per iniziare")
+                    Text(hasSavedAuthKey ? LocalizedStringKey(sessionStatus) : LocalizedStringKey("Set up your Auth Key to get started"))
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.72))
                         .lineLimit(2)
@@ -63,7 +63,7 @@ struct HomeHeroCard: View {
                 }
 
                 Button(action: onPrimaryAction) {
-                    Label(ctaTitle, systemImage: ctaIcon)
+                    Label(LocalizedStringKey(ctaTitle), systemImage: ctaIcon)
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
@@ -112,8 +112,8 @@ struct HomeHeroCard: View {
 struct HomeQuickActionTile: View {
     let icon: String
     let tint: Color
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     var badgeText: String? = nil
     let action: () -> Void
 
@@ -209,11 +209,11 @@ struct HomeSavedDesignCard: View {
             }
 
             HStack(spacing: 6) {
-                Button("Modifica", action: onEdit)
+                Button("Edit", action: onEdit)
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .buttonStyle(.bordered)
-                Button("Installa", action: onInstall)
+                Button("Install", action: onInstall)
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .buttonStyle(.borderedProminent)
@@ -248,7 +248,7 @@ struct HomeBinInstallerCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Installa file .bin / .face", systemImage: "arrow.down.doc.fill")
+                Label("Install .bin / .face file", systemImage: "arrow.down.doc.fill")
                     .font(.headline)
                 Spacer()
                 StatusPill(text: "5A A5 34 12", color: .blue)
@@ -286,20 +286,20 @@ struct HomeBinInstallerCard: View {
                     }
 
                     HStack(spacing: 10) {
-                        Button("Cambia file", action: onPickFile)
+                        Button("Change file", action: onPickFile)
                             .buttonStyle(.bordered)
                             .disabled(isBusy)
 
                         if isAuthenticated {
                             Button(action: onInstall) {
-                                Label(isBusy ? "Invio..." : "Installa sul Band", systemImage: "arrow.up.circle.fill")
+                                Label(isBusy ? LocalizedStringKey("Uploading...") : LocalizedStringKey("Install on Band"), systemImage: "arrow.up.circle.fill")
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.borderedProminent)
                             .disabled(isBusy)
                         } else {
                             Button(action: onConnectBand) {
-                                Label("Connetti Band", systemImage: "applewatch")
+                                Label("Connect Band", systemImage: "applewatch")
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.borderedProminent)
@@ -307,12 +307,12 @@ struct HomeBinInstallerCard: View {
                     }
                 }
             } else {
-                Text("Hai già una watchface Xiaomi Smart Band 11? Caricala da File o iCloud e inviala subito al tuo Band senza passare dall'editor.")
+                Text("Already have a Xiaomi Smart Band 11 watchface? Load it from Files or iCloud and send it straight to your band without opening the editor.")
                     .font(.caption)
                     .foregroundColor(.secondary)
 
                 Button(action: onPickFile) {
-                    Label("Scegli file .bin o .face", systemImage: "folder.badge.plus")
+                    Label("Choose .bin or .face file", systemImage: "folder.badge.plus")
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
@@ -335,7 +335,7 @@ struct HomeBinInstallerCard: View {
 /// Statistica compatta per la riga riepilogativa nella Home.
 struct HomeStatPill: View {
     let value: String
-    let label: String
+    let label: LocalizedStringKey
     let icon: String
     let color: Color
 

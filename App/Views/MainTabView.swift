@@ -32,7 +32,7 @@ struct MainTabView: View {
                 EditorView(viewModel: viewModel, onRequestBandTab: { selectedTab = .band })
             }
             .tabItem {
-                Label("Crea", systemImage: "paintbrush.pointed.fill")
+                Label("Create", systemImage: "paintbrush.pointed.fill")
             }
             .tag(AppTab.editor)
 
@@ -40,7 +40,7 @@ struct MainTabView: View {
                 BandDashboardView(viewModel: viewModel, onRequestSettingsTab: { selectedTab = .settings })
             }
             .tabItem {
-                Label("Il mio Band", systemImage: "applewatch")
+                Label("My Band", systemImage: "applewatch")
             }
             .tag(AppTab.band)
 
@@ -48,7 +48,7 @@ struct MainTabView: View {
                 SettingsView(viewModel: viewModel)
             }
             .tabItem {
-                Label("Impostazioni", systemImage: "gearshape.fill")
+                Label("Settings", systemImage: "gearshape.fill")
             }
             .tag(AppTab.settings)
         }

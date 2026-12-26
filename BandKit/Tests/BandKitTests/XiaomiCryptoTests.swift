@@ -18,6 +18,22 @@ final class XiaomiCryptoTests: XCTestCase {
         XCTAssertNil(XiaomiCrypto.parseAuthKey(hex: "00112233445566778899aabbccddee"))
         XCTAssertNil(XiaomiCrypto.parseAuthKey(hex: "00112233445566778899aabbccddeeff00"))
         XCTAssertNil(XiaomiCrypto.parseAuthKey(hex: "zz112233445566778899aabbccddeeff"))
+
+        XCTAssertEqual(XiaomiCrypto.validateAuthKey(hex: "   "), .failure(.empty))
+        XCTAssertEqual(XiaomiCrypto.validateAuthKey(hex: "00112233"), .failure(.tooShort(actual: 8)))
+        XCTAssertEqual(
+            XiaomiCrypto.validateAuthKey(hex: "00112233445566778899aabbccddeeff00"),
+            .failure(.tooLong(actual: 34, looksLikeToken: false))
+        )
+        XCTAssertEqual(
+            XiaomiCrypto.validateAuthKey(hex: String(repeating: "a", count: 64)),
+            .failure(.tooLong(actual: 64, looksLikeToken: true))
+        )
+        XCTAssertEqual(
+            XiaomiCrypto.validateAuthKey(hex: "zz112233445566778899aabbccddeeff"),
+            .failure(.invalidCharacters("z"))
+        )
+        XCTAssertEqual(XiaomiCrypto.normalizedAuthKeyHexCount("0x00:11-22 33"), 8)
     }
 
     func testDeriveSessionKeysMatchesOpenSSLReferenceVector() throws {

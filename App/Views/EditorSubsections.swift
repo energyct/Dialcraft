@@ -4,10 +4,10 @@ import SwiftUI
 import UIKit
 
 enum EditorCategory: String, CaseIterable, Identifiable {
-    case background = "Sfondo"
-    case clock = "Orologio"
-    case date = "Data"
-    case widgets = "Widget"
+    case background = "Background"
+    case clock = "Clock"
+    case date = "Date"
+    case widgets = "Widgets"
     case aod = "AOD"
 
     var id: String { rawValue }
@@ -24,7 +24,7 @@ enum EditorCategory: String, CaseIterable, Identifiable {
 }
 
 struct EditorColorControl: View {
-    let title: String
+    let title: LocalizedStringKey
     let swatches: [WatchfaceRGBColor]
     let selected: WatchfaceRGBColor
     let onSelect: (WatchfaceRGBColor) -> Void
@@ -77,7 +77,7 @@ struct EditorColorControl: View {
 }
 
 struct EditorIntSlider: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: Int
     let range: ClosedRange<Int>
     let unit: String
@@ -113,9 +113,9 @@ struct EditorBackgroundSection: View {
     let hasPhoto: Bool
 
     var body: some View {
-        Section("Sfondo") {
+        Section("Background") {
             Picker(
-                "Tipo sfondo",
+                "Background type",
                 selection: Binding(
                     get: { design.backgroundMode },
                     set: { Haptics.selection(); design = design.updating(backgroundMode: $0) }
@@ -129,7 +129,7 @@ struct EditorBackgroundSection: View {
 
             if design.backgroundMode == .photo {
                 PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                    Label(hasPhoto ? "Cambia foto sfondo" : "Scegli foto da Libreria", systemImage: "photo.on.rectangle")
+                    Label(hasPhoto ? LocalizedStringKey("Change background photo") : LocalizedStringKey("Choose photo from Library"), systemImage: "photo.on.rectangle")
                         .fontWeight(.medium)
                 }
                 VStack(alignment: .leading, spacing: 2) {
@@ -140,12 +140,12 @@ struct EditorBackgroundSection: View {
                     }
                     Slider(value: Binding(get: { design.photoZoom }, set: { design = design.updating(photoZoom: $0) }), in: 1.0...2.5)
                 }
-                EditorIntSlider(label: "Spostamento verticale", value: design.photoOffsetY, range: -120...120, unit: "px") {
+                EditorIntSlider(label: "Vertical offset", value: design.photoOffsetY, range: -120...120, unit: "px") {
                     design = design.updating(photoOffsetY: $0)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
-                        Text("Sfocatura").font(.caption)
+                        Text("Blur").font(.caption)
                         Spacer()
                         Text("\(Int(design.photoBlur))").font(.caption.monospaced()).foregroundColor(.secondary)
                     }
@@ -153,7 +153,7 @@ struct EditorBackgroundSection: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
-                        Text("Oscuramento").font(.caption)
+                        Text("Dimming").font(.caption)
                         Spacer()
                         Text("\(Int(design.dimOpacity * 100))%").font(.caption.monospaced()).foregroundColor(.secondary)
                     }
@@ -162,7 +162,7 @@ struct EditorBackgroundSection: View {
             } else {
                 if design.backgroundMode == .gradient {
                     Picker(
-                        "Direzione gradiente",
+                        "Gradient direction",
                         selection: Binding(
                             get: { design.gradientStyle },
                             set: { Haptics.selection(); design = design.updating(gradientStyle: $0) }
@@ -175,14 +175,14 @@ struct EditorBackgroundSection: View {
                     .pickerStyle(.segmented)
                 }
                 EditorColorControl(
-                    title: design.backgroundMode == .gradient ? "Colore principale" : "Colore sfondo",
+                    title: design.backgroundMode == .gradient ? "Primary color" : "Background color",
                     swatches: WatchfaceRGBColor.backgroundPresets,
                     selected: design.backgroundColor
                 ) { design = design.updating(backgroundColor: $0) }
 
                 if design.backgroundMode == .gradient {
                     EditorColorControl(
-                        title: "Colore secondario",
+                        title: "Secondary color",
                         swatches: WatchfaceRGBColor.backgroundPresets,
                         selected: design.backgroundBottomColor
                     ) { design = design.updating(backgroundBottomColor: $0) }
@@ -197,59 +197,58 @@ struct EditorClockSection: View {
 
     var body: some View {
         Group {
-            Section("Stile Orologio") {
+            Section("Clock Style") {
                 Picker("Layout", selection: Binding(get: { design.timeLayout }, set: { Haptics.selection(); design = design.updating(timeLayout: $0) })) {
                     ForEach(WatchfaceTimeLayout.allCases) { l in Text(l.displayName).tag(l) }
                 }
                 .pickerStyle(.segmented)
 
-                Picker("Carattere", selection: Binding(get: { design.fontStyle }, set: { design = design.updating(fontStyle: $0) })) {
+                Picker("Font", selection: Binding(get: { design.fontStyle }, set: { design = design.updating(fontStyle: $0) })) {
                     ForEach(WatchfaceFontStyle.allCases) { f in Text(f.displayName).tag(f) }
                 }
 
-                Picker("Spessore", selection: Binding(get: { design.fontWeight }, set: { design = design.updating(fontWeight: $0) })) {
+                Picker("Weight", selection: Binding(get: { design.fontWeight }, set: { design = design.updating(fontWeight: $0) })) {
                     ForEach(WatchfaceFontWeight.allCases) { w in Text(w.displayName).tag(w) }
                 }
 
                 if design.timeLayout == .horizontal || design.timeLayout == .stacked {
-                    Toggle("Formato 12 ore", isOn: Binding(get: { design.use12Hour }, set: { design = design.updating(use12Hour: $0) }))
+                    Toggle("12-hour format", isOn: Binding(get: { design.use12Hour }, set: { design = design.updating(use12Hour: $0) }))
                     if design.use12Hour && design.timeLayout == .horizontal {
-                        Toggle("Mostra AM / PM", isOn: Binding(get: { design.showAmPm }, set: { design = design.updating(showAmPm: $0) }))
+                        Toggle("Show AM / PM", isOn: Binding(get: { design.showAmPm }, set: { design = design.updating(showAmPm: $0) }))
                     }
                 }
 
                 if design.timeLayout == .horizontal || design.timeLayout == .hybrid {
-                    Picker("Separatore", selection: Binding(get: { design.timeSeparator }, set: { design = design.updating(timeSeparator: $0) })) {
+                    Picker("Separator", selection: Binding(get: { design.timeSeparator }, set: { design = design.updating(timeSeparator: $0) })) {
                         ForEach(WatchfaceTimeSeparator.allCases) { s in Text(s.displayName).tag(s) }
                     }
                     if design.timeSeparator != .space {
-                        Toggle("Separatore lampeggiante", isOn: Binding(get: { design.blinkSeparator }, set: { design = design.updating(blinkSeparator: $0) }))
+                        Toggle("Blinking separator", isOn: Binding(get: { design.blinkSeparator }, set: { design = design.updating(blinkSeparator: $0) }))
                     }
                 }
 
-                Toggle("Ombra leggera per leggibilità", isOn: Binding(get: { design.textShadow }, set: { design = design.updating(textShadow: $0) }))
+                Toggle("Subtle shadow for readability", isOn: Binding(get: { design.textShadow }, set: { design = design.updating(textShadow: $0) }))
 
-                EditorIntSlider(label: "Dimensione", value: design.timeSize, range: 28...76, unit: "px") {
+                EditorIntSlider(label: "Size", value: design.timeSize, range: 28...76, unit: "px") {
                     design = design.updating(timeSize: $0)
                 }
-                EditorIntSlider(label: "Posizione Y", value: design.timeY, range: 72...400, unit: "px") {
+                EditorIntSlider(label: "Y Position", value: design.timeY, range: 72...400, unit: "px") {
                     design = design.updating(timeY: $0)
                 }
             }
 
-            // Blocco dedicato e sempre visibile in tutti i layout (Riga, Impilato, Analogico, Ibrido).
             Section {
                 Toggle(isOn: Binding(
                     get: { design.showSeconds },
                     set: { Haptics.selection(); design = design.updating(showSeconds: $0) }
                 )) {
-                    Label("Mostra secondi", systemImage: "stopwatch.fill")
+                    Label("Show seconds", systemImage: "stopwatch.fill")
                         .fontWeight(.semibold)
                 }
 
                 if design.showSeconds {
                     if design.timeLayout == .horizontal {
-                        Picker("Stile secondi", selection: Binding(
+                        Picker("Seconds style", selection: Binding(
                             get: { design.secondsStyle },
                             set: { Haptics.selection(); design = design.updating(secondsStyle: $0) }
                         )) {
@@ -261,7 +260,7 @@ struct EditorClockSection: View {
                     }
 
                     if design.timeLayout == .analog || design.timeLayout == .hybrid {
-                        Picker("Movimento lancetta", selection: Binding(
+                        Picker("Second hand motion", selection: Binding(
                             get: { design.secondsMotion },
                             set: { Haptics.selection(); design = design.updating(secondsMotion: $0) }
                         )) {
@@ -273,34 +272,34 @@ struct EditorClockSection: View {
                     }
 
                     EditorColorControl(
-                        title: "Colore secondi",
+                        title: "Seconds color",
                         swatches: WatchfaceRGBColor.accentPresets,
                         selected: design.effectiveSecondsColor
                     ) { design = design.updating(secondsColor: .some($0)) }
                 }
             } header: {
-                Text("Secondi")
+                Text("Seconds")
             } footer: {
-                Text("Supportati su tutti gli stili (Riga HH:MM:SS, Impilato su 3 righe, lancetta Analogica/Ibrida). Vengono nascosti automaticamente in Always-On per risparmiare batteria.")
+                Text("Supported in all layouts (Row HH:MM:SS, 3-row Stacked, Analog/Hybrid second hand). Automatically hidden on Always-On Display to save battery.")
             }
 
-            Section("Colori Orologio") {
-                EditorColorControl(title: "Colore ora", swatches: WatchfaceRGBColor.accentPresets, selected: design.timeColor) {
+            Section("Clock Colors") {
+                EditorColorControl(title: "Hour color", swatches: WatchfaceRGBColor.accentPresets, selected: design.timeColor) {
                     design = design.updating(timeColor: $0)
                 }
                 Toggle(
-                    "Colore diverso per i minuti",
+                    "Separate color for minutes",
                     isOn: Binding(
                         get: { design.minuteColor != nil },
                         set: { enabled in design = design.updating(minuteColor: .some(enabled ? design.accentColor : nil)) }
                     )
                 )
                 if let minColor = design.minuteColor {
-                    EditorColorControl(title: "Colore minuti", swatches: WatchfaceRGBColor.accentPresets, selected: minColor) {
+                    EditorColorControl(title: "Minutes color", swatches: WatchfaceRGBColor.accentPresets, selected: minColor) {
                         design = design.updating(minuteColor: .some($0))
                     }
                 }
-                EditorColorControl(title: "Colore accento (tacche / AM-PM)", swatches: WatchfaceRGBColor.accentPresets, selected: design.accentColor) {
+                EditorColorControl(title: "Accent color (ticks / AM-PM)", swatches: WatchfaceRGBColor.accentPresets, selected: design.accentColor) {
                     design = design.updating(accentColor: $0)
                 }
             }
@@ -315,13 +314,13 @@ struct EditorWidgetsSection: View {
     private let gridColumns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
     var body: some View {
-        Section("Disposizione e Slot") {
+        Section("Layout & Slots") {
             HStack(spacing: 8) {
-                Button("Griglia 2×2") { Haptics.light(); design = design.applyGrid2x2Layout() }
+                Button("2×2 Grid") { Haptics.light(); design = design.applyGrid2x2Layout() }
                     .buttonStyle(.bordered)
-                Button("Centrato") { Haptics.light(); design = design.applyCenteredLayout() }
+                Button("Centered") { Haptics.light(); design = design.applyCenteredLayout() }
                     .buttonStyle(.bordered)
-                Button("Compatto") { Haptics.light(); design = design.applyCompactBottomLayout() }
+                Button("Compact") { Haptics.light(); design = design.applyCompactBottomLayout() }
                     .buttonStyle(.bordered)
             }
             .font(.caption)
@@ -338,8 +337,8 @@ struct EditorWidgetsSection: View {
         }
 
         if let slot = design.slots.first(where: { $0.id == selectedSlotIndex }) {
-            Section("Configura Slot \(slot.id + 1)") {
-                Picker("Metrica", selection: Binding(
+            Section("Configure Slot \(slot.id + 1)") {
+                Picker("Metric", selection: Binding(
                     get: { slot.kind },
                     set: { Haptics.selection(); design = design.updatingSlot(slot.updating(kind: $0)) }
                 )) {
@@ -350,7 +349,7 @@ struct EditorWidgetsSection: View {
 
                 if slot.kind != .none {
                     if slot.kind.supportsProgressGraphic {
-                        Picker("Stile visualizzazione", selection: Binding(
+                        Picker("Display style", selection: Binding(
                             get: { slot.style },
                             set: { Haptics.selection(); design = design.updatingSlot(slot.updating(style: $0)) }
                         )) {
@@ -361,16 +360,16 @@ struct EditorWidgetsSection: View {
                         .pickerStyle(.segmented)
                     }
 
-                    EditorColorControl(title: "Colore widget", swatches: WatchfaceRGBColor.accentPresets, selected: slot.color) {
+                    EditorColorControl(title: "Widget color", swatches: WatchfaceRGBColor.accentPresets, selected: slot.color) {
                         design = design.updatingSlot(slot.updating(color: $0))
                     }
-                    EditorIntSlider(label: "Dimensione", value: slot.size, range: 14...72, unit: "px") {
+                    EditorIntSlider(label: "Size", value: slot.size, range: 14...72, unit: "px") {
                         design = design.updatingSlot(slot.updating(size: $0))
                     }
-                    EditorIntSlider(label: "Posizione X", value: slot.x, range: 32...180, unit: "px") {
+                    EditorIntSlider(label: "X Position", value: slot.x, range: 32...180, unit: "px") {
                         design = design.updatingSlot(slot.updating(x: $0))
                     }
-                    EditorIntSlider(label: "Posizione Y", value: slot.y, range: 52...472, unit: "px") {
+                    EditorIntSlider(label: "Y Position", value: slot.y, range: 52...472, unit: "px") {
                         design = design.updatingSlot(slot.updating(y: $0))
                     }
                 }

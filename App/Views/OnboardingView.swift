@@ -4,6 +4,7 @@ struct OnboardingView: View {
     let onConfigureKey: () -> Void
     let onStartCreating: () -> Void
     @State private var page = 0
+    @State private var showAuthKeyGuide = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -11,22 +12,22 @@ struct OnboardingView: View {
                 onboardingPage(
                     icon: "paintbrush.pointed.fill",
                     iconColor: .cyan,
-                    title: "Crea i tuoi quadranti",
-                    subtitle: "Progetta watchface su misura alla risoluzione esatta 212×520 dello Xiaomi Smart Band 11: digitale, analogico, salute, meteo e Always-On Display.",
+                    title: "Design your watchfaces",
+                    subtitle: "Create custom faces at the exact 212×520 resolution of Xiaomi Smart Band 11: digital, analog, health rings, weather, and Always-On Display.",
                     tag: 0
                 )
                 onboardingPage(
                     icon: "lock.shield.fill",
                     iconColor: .green,
-                    title: "100% privata e offline",
-                    subtitle: "Nessun server esterno, nessuna pubblicità e nessun dato raccolto. La tua Auth Key resta esclusivamente nel Keychain cifrato di iOS.",
+                    title: "100% private and offline",
+                    subtitle: "No external servers, no ads, and zero data collection. Your Auth Key stays strictly inside your iPhone's encrypted Keychain.",
                     tag: 1
                 )
                 onboardingPage(
                     icon: "wave.3.right.circle.fill",
                     iconColor: .blue,
-                    title: "Connessione diretta BLE",
-                    subtitle: "Chiudi forzatamente Mi Fitness prima di connetterti al Band: su iOS due app non possono condividere la stessa sessione Bluetooth.",
+                    title: "Direct BLE connection",
+                    subtitle: "Force-close Mi Fitness before connecting to your band: iOS does not allow two apps to share the same Bluetooth session.",
                     tag: 2
                 )
             }
@@ -38,14 +39,14 @@ struct OnboardingView: View {
                     Button {
                         withAnimation { page += 1 }
                     } label: {
-                        Text("Continua")
+                        Text("Continue")
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
 
-                    Button("Salta") {
+                    Button("Skip") {
                         onStartCreating()
                     }
                     .font(.subheadline)
@@ -54,14 +55,19 @@ struct OnboardingView: View {
                     Button {
                         onConfigureKey()
                     } label: {
-                        Text("Configura Auth Key")
+                        Text("Configure Auth Key")
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
 
-                    Button("Inizia dalla Home") {
+                    Button("How to get your Auth Key") {
+                        showAuthKeyGuide = true
+                    }
+                    .font(.subheadline.weight(.medium))
+
+                    Button("Start from Home") {
                         onStartCreating()
                     }
                     .font(.subheadline)
@@ -72,13 +78,16 @@ struct OnboardingView: View {
             .padding(.bottom, 32)
             .padding(.top, 12)
         }
+        .sheet(isPresented: $showAuthKeyGuide) {
+            AuthKeyGuideSheet()
+        }
     }
 
     private func onboardingPage(
         icon: String,
         iconColor: Color,
-        title: String,
-        subtitle: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
         tag: Int
     ) -> some View {
         VStack(spacing: 22) {

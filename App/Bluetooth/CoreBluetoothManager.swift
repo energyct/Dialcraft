@@ -35,22 +35,22 @@ enum BluetoothError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .bluetoothUnavailable(let state):
-            return "Bluetooth non disponibile (stato \(state.rawValue)). Verifica permessi e Bluetooth attivo."
+            return String(format: String(localized: "Bluetooth unavailable (state %d). Check permissions and Bluetooth status."), state.rawValue)
         case .deviceNotFound:
-            return "Dispositivo BLE non trovato. Esegui una nuova scansione."
+            return String(localized: "BLE device not found. Run a new scan.")
         case .connectTimeout:
-            return "Timeout connessione BLE. Chiudi forzatamente Mi Fitness e tieni il Band vicino."
+            return String(localized: "BLE connection timed out. Force-close Mi Fitness and keep the band nearby.")
         case .discoveryTimeout:
-            return "Timeout durante la lettura dei servizi GATT."
+            return String(localized: "Timed out while reading GATT services.")
         case .notifyTimeout:
-            return "Timeout attivazione notifiche su 005E (eventuale richiesta di pairing non completata)."
+            return String(localized: "Timed out enabling notifications on 005E (pairing prompt may be incomplete).")
         case .missingXiaomiV2Characteristics(let found):
-            let list = found.isEmpty ? "nessuna" : found.joined(separator: ", ")
-            return "Caratteristiche Xiaomi BLE V2 (005E/005F) non trovate sotto FE95. Trovate: \(list)."
+            let list = found.isEmpty ? String(localized: "none") : found.joined(separator: ", ")
+            return String(format: String(localized: "Xiaomi BLE V2 characteristics (005E/005F) not found under FE95. Found: %@."), list)
         case .disconnected:
-            return "Periferica disconnessa."
+            return String(localized: "Peripheral disconnected.")
         case .writeTimeout:
-            return "Timeout scrittura BLE senza risposta (backpressure CoreBluetooth)."
+            return String(localized: "BLE write without response timed out (CoreBluetooth backpressure).")
         }
     }
 }

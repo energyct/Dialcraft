@@ -64,9 +64,9 @@ public enum WatchfaceBackgroundMode: String, CaseIterable, Identifiable, Codable
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .solid: return "Colore"
-        case .gradient: return "Gradiente"
-        case .photo: return "Foto"
+        case .solid: return BandKitL10n.string("Solid")
+        case .gradient: return BandKitL10n.string("Gradient")
+        case .photo: return BandKitL10n.string("Photo")
         }
     }
 }
@@ -78,9 +78,9 @@ public enum WatchfaceBackgroundGradientStyle: String, CaseIterable, Identifiable
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .vertical: return "Verticale"
-        case .diagonal: return "Diagonale"
-        case .radial: return "Radiale"
+        case .vertical: return BandKitL10n.string("Vertical")
+        case .diagonal: return BandKitL10n.string("Diagonal")
+        case .radial: return BandKitL10n.string("Radial")
         }
     }
 }
@@ -94,11 +94,11 @@ public enum WatchfaceFontStyle: String, CaseIterable, Identifiable, Codable, Sen
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .system: return "Moderno"
-        case .rounded: return "Arrotondato"
-        case .monospaced: return "Tecnico"
-        case .serif: return "Classico"
-        case .condensed: return "Compatto"
+        case .system: return BandKitL10n.string("Modern")
+        case .rounded: return BandKitL10n.string("Rounded")
+        case .monospaced: return BandKitL10n.string("Technical")
+        case .serif: return BandKitL10n.string("Classic")
+        case .condensed: return BandKitL10n.string("Compact")
         }
     }
 }
@@ -112,11 +112,11 @@ public enum WatchfaceFontWeight: String, CaseIterable, Identifiable, Codable, Se
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .light: return "Leggero"
-        case .regular: return "Normale"
-        case .semibold: return "Medio"
-        case .bold: return "Grassetto"
-        case .heavy: return "Extra"
+        case .light: return BandKitL10n.string("Light")
+        case .regular: return BandKitL10n.string("Regular")
+        case .semibold: return BandKitL10n.string("Medium")
+        case .bold: return BandKitL10n.string("Bold")
+        case .heavy: return BandKitL10n.string("Heavy")
         }
     }
 }
@@ -129,10 +129,10 @@ public enum WatchfaceTimeLayout: String, CaseIterable, Identifiable, Codable, Se
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .horizontal: return "Riga"
-        case .stacked: return "Impilato"
-        case .analog: return "Analogico"
-        case .hybrid: return "Ibrido"
+        case .horizontal: return BandKitL10n.string("Row")
+        case .stacked: return BandKitL10n.string("Stacked")
+        case .analog: return BandKitL10n.string("Analog")
+        case .hybrid: return BandKitL10n.string("Hybrid")
         }
     }
 }
@@ -143,8 +143,8 @@ public enum WatchfaceSecondsStyle: String, CaseIterable, Identifiable, Codable, 
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .compact: return "Compatti (10:09₄₂)"
-        case .inline: return "Estesi (10:09:42)"
+        case .compact: return BandKitL10n.string("Compact (10:09₄₂)")
+        case .inline: return BandKitL10n.string("Inline (10:09:42)")
         }
     }
 }
@@ -155,8 +155,8 @@ public enum WatchfaceSecondsMotion: String, CaseIterable, Identifiable, Codable,
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .ticking: return "Scatti (1s)"
-        case .smooth: return "Fluida"
+        case .ticking: return BandKitL10n.string("Ticking (1s)")
+        case .smooth: return BandKitL10n.string("Smooth")
         }
     }
     /// Verificato su Facet `maker/parts.js:327` (`ms: e.smooth === false ? 1000 : 30`).
@@ -174,11 +174,11 @@ public enum WatchfaceTimeSeparator: String, CaseIterable, Identifiable, Codable,
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .colon: return "Due punti (:)"
-        case .dot: return "Punto (.)"
-        case .middleDot: return "Pallino (·)"
-        case .dash: return "Trattino (-)"
-        case .space: return "Spazio"
+        case .colon: return BandKitL10n.string("Colon (:)")
+        case .dot: return BandKitL10n.string("Dot (.)")
+        case .middleDot: return BandKitL10n.string("Middle Dot (·)")
+        case .dash: return BandKitL10n.string("Dash (-)")
+        case .space: return BandKitL10n.string("Space")
         }
     }
 }
@@ -231,17 +231,17 @@ public enum WatchfaceMetricKind: String, CaseIterable, Identifiable, Codable, Se
 
     public var displayName: String {
         switch self {
-        case .none: return "Nessuno"
-        case .steps: return "Passi"
-        case .heartRate: return "Battito"
-        case .battery: return "Batteria"
-        case .calories: return "Calorie"
-        case .spo2: return "SpO2"
-        case .stress: return "Stress"
-        case .sleepScore: return "Sonno"
-        case .standing: return "In piedi"
-        case .temperature: return "Temperatura"
-        case .weather: return "Meteo"
+        case .none: return BandKitL10n.string("None")
+        case .steps: return BandKitL10n.string("Steps")
+        case .heartRate: return BandKitL10n.string("Heart Rate")
+        case .battery: return BandKitL10n.string("Battery")
+        case .calories: return BandKitL10n.string("Calories")
+        case .spo2: return BandKitL10n.string("SpO2")
+        case .stress: return BandKitL10n.string("Stress")
+        case .sleepScore: return BandKitL10n.string("Sleep")
+        case .standing: return BandKitL10n.string("Standing")
+        case .temperature: return BandKitL10n.string("Temperature")
+        case .weather: return BandKitL10n.string("Weather")
         }
     }
 
@@ -344,9 +344,9 @@ public enum WatchfaceMetricDisplayStyle: String, CaseIterable, Identifiable, Cod
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .numberWithIcon: return "Numero"
-        case .ring: return "Anello"
-        case .bar: return "Barra"
+        case .numberWithIcon: return BandKitL10n.string("Number")
+        case .ring: return BandKitL10n.string("Ring")
+        case .bar: return BandKitL10n.string("Bar")
         }
     }
 }
