@@ -86,7 +86,7 @@
 | **iOS Requirement** | iOS `16.0+` (no jailbreak required) |
 | **Dependencies** | Apple SDK frameworks only — zero external Swift packages |
 
-> **Verified end-to-end on real hardware (`M2616B1`, FW `4.200.086`)**: BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Dialcraft.
+> **Verified end-to-end on real hardware (`M2616B1`, FW `4.200.086`)**: 1-tap offline Auth Key import from Mi Fitness `manifest.sqlite`, BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Dialcraft.
 >
 > **Tested on another firmware or hardware revision?** Only **`4.200.086`** has been verified so far. Open **Settings → Copy Diagnostic Report** (which automatically omits your serial number and Auth Key) and submit a [**Firmware Compatibility Report**](https://github.com/energyct/Dialcraft/issues/new?template=compatibility_report.yml).
 
