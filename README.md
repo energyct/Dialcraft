@@ -96,7 +96,7 @@
 
 ### Option A — Install Prebuilt `.ipa` (No Mac Required)
 
-1. Download the latest **`Dialcraft-*-unsigned.ipa`** from [**Releases**](https://github.com/energyct/Dialcraft/releases) (or download `Dialcraft-unsigned-ipa` from the latest green [**GitHub Actions**](https://github.com/energyct/Dialcraft/actions/workflows/build-ios.yml) run).
+1. Download the latest **`Dialcraft-*-unsigned.ipa`** from [**Releases**](https://github.com/energyct/Dialcraft/releases).
 2. Sideload the `.ipa` onto your iPhone using a standard sideloading tool:
    - [Sideloadly](https://sideloadly.io/) (Windows / macOS)
    - [SideStore](https://sidestore.io/) or [AltStore](https://altstore.io/)

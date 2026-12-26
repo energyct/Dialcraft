@@ -1,4 +1,4 @@
-name: Build iOS (unsigned IPA)
+name: Build & Test iOS
 
 on:
   push:
@@ -42,17 +42,3 @@ jobs:
           CODE_SIGNING_REQUIRED=NO
           CODE_SIGN_IDENTITY=""
           build
-
-      - name: Package unsigned IPA
-        run: |
-          mkdir -p build/Payload
-          cp -R build/DerivedData/Build/Products/Release-iphoneos/Dialcraft.app build/Payload/
-          cd build
-          zip -qry Dialcraft-unsigned.ipa Payload
-
-      - name: Upload unsigned IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Dialcraft-unsigned-ipa
-          path: build/Dialcraft-unsigned.ipa
-          if-no-files-found: error
