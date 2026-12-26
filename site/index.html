@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dialcraft — Watchface Studio for Xiaomi Smart Band 11 (iOS)</title>
+  <meta
+    name="description"
+    content="Dialcraft is an open-source, 100% offline iOS watchface studio for Xiaomi Smart Band 11 (Mi Band 11). Design, compile, and install custom 212×520 watchfaces via CoreBluetooth with Keychain-only security."
+  />
+  <meta name="theme-color" content="#070d19" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+
+  <!-- Replace https://YOUR_DOMAIN with your Cloudflare domain before submitting to Search Console -->
+  <link rel="canonical" href="https://YOUR_DOMAIN/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Dialcraft — Watchface Studio for Xiaomi Smart Band 11 (iOS)" />
+  <meta
+    property="og:description"
+    content="Open-source, 100% offline iOS app (SwiftUI + CoreBluetooth) to design, compile, and install custom watchfaces on Xiaomi Smart Band 11."
+  />
+  <meta property="og:image" content="https://YOUR_DOMAIN/assets/showcase.png" />
+  <meta property="og:url" content="https://YOUR_DOMAIN/" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Dialcraft — Watchface Studio for Xiaomi Smart Band 11 (iOS)" />
+  <meta
+    name="twitter:description"
+    content="Design, compile, and install custom 212×520 watchfaces on Xiaomi Smart Band 11 directly from iPhone. Zero cloud, zero tracking."
+  />
+  <meta name="twitter:image" content="https://YOUR_DOMAIN/assets/showcase.png" />
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Dialcraft",
+    "operatingSystem": "iOS 16.0+",
+    "applicationCategory": "UtilitiesApplication",
+    "description": "Open-source, 100% offline iOS watchface studio for Xiaomi Smart Band 11 (M2616B1). Design, compile, and install custom 212x520 watchfaces over Bluetooth LE with Keychain-only Auth Key storage.",
+    "softwareVersion": "1.3.0",
+    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+    "codeRepository": "https://github.com/energyct/Dialcraft",
+    "downloadUrl": "https://github.com/energyct/Dialcraft/releases/latest",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "EUR"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" alt="Dialcraft app icon" width="36" height="36" />
+        <span>Dialcraft</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#compatibility">Compatibility</a>
+        <a href="#install">Install</a>
+        <a href="#privacy">Privacy</a>
+        <a class="nav-cta" href="https://github.com/energyct/Dialcraft" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">OPEN SOURCE · 100% OFFLINE · iOS 16+</p>
+        <h1>Watchface studio for<br /><span>Xiaomi Smart Band 11</span></h1>
+        <p class="lead">
+          Design, compile, and install custom <strong>212×520 OLED</strong> watchfaces directly from your iPhone using SwiftUI and CoreBluetooth — no third-party servers, no cloud accounts, no analytics, and no ads.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/energyct/Dialcraft/releases/latest" rel="noopener">
+            Download v1.3.0 (.ipa)
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/energyct/Dialcraft" rel="noopener">
+            View Source on GitHub
+          </a>
+        </div>
+
+        <p class="hero-note">
+          Independent clean-room project (AGPL-3.0) for Xiaomi Smart Band 11 (<code>M2616B1</code>) · Not affiliated with Amazfit/Zepp OS or Wear OS tools of the same name.
+        </p>
+
+        <figure class="showcase-frame">
+          <img
+            src="assets/showcase.png"
+            alt="Showcase of custom Xiaomi Smart Band 11 watchfaces created with Dialcraft, including digital, analog, seconds, health rings, and Always-On Display"
+            width="1344"
+            height="756"
+            loading="eager"
+          />
+        </figure>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for the exact Band 11 display</h2>
+          <p>Pixel-exact CoreGraphics preview and native Xiaomi container compilation (<code>5A A5 34 12</code>, BGRA RLE4) on your iPhone.</p>
+        </div>
+
+        <div class="grid grid-3">
+          <article class="card">
+            <h3>4 Clock Layouts + Seconds</h3>
+            <p>Horizontal (Compact / Inline), 3-row Stacked, Analog, and Hybrid dials with ticking (1s) or smooth (30 ms) second hands and custom seconds color.</p>
+          </article>
+          <article class="card">
+            <h3>Always-On Display (OLED)</h3>
+            <p>Compiles native dual-screen watchfaces (<code>norm</code> + <code>night</code>) on pure black with adjustable brightness and auto-hidden seconds.</p>
+          </article>
+          <article class="card">
+            <h3>Health Rings, Weather &amp; Photos</h3>
+            <p>4 complication slots across 10 metrics (steps, HR, battery, calories, SpO2, stress, sleep, standing, temperature, weather) plus custom photos with zoom and blur.</p>
+          </article>
+          <article class="card">
+            <h3>Direct .bin / .face Installer</h3>
+            <p>Import existing watchface files from Files or iCloud, inspect ID, size, and short MD5 checksum, and flash straight to your band with resume support.</p>
+          </article>
+          <article class="card">
+            <h3>Safe Local Design Library</h3>
+            <p>Protects <code>designs.json</code> against corruption with timestamped backups and refuses silent overwrites. Photos are resized and stripped of EXIF/GPS.</p>
+          </article>
+          <article class="card">
+            <h3>English &amp; Italian + Auth Key Guide</h3>
+            <p>Localized via Xcode String Catalogs, with an in-app 4-step Auth Key setup guide and live hex validation explaining exactly what needs fixing.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="compatibility" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Hardware &amp; Compatibility</h2>
+          <p>Verified end-to-end on real hardware. Tested another firmware? Help the community by sending a sanitized diagnostic report.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Verified device</td>
+                <td>Xiaomi Smart Band 11 (<code>M2616B1</code>, firmware <strong><code>4.200.086</code></strong>)</td>
+              </tr>
+              <tr>
+                <td>Other firmwares</td>
+                <td>Unverified — <a href="https://github.com/energyct/Dialcraft/issues/new?template=compatibility_report.yml" rel="noopener">submit a compatibility report</a></td>
+              </tr>
+              <tr>
+                <td>Display geometry</td>
+                <td><code>212 × 520 px</code>, capsule corner radius <code>R = 106 px</code> (OLED)</td>
+              </tr>
+              <tr>
+                <td>iOS requirement</td>
+                <td>iOS <code>16.0+</code> (no jailbreak required)</td>
+              </tr>
+              <tr>
+                <td>Languages</td>
+                <td>English &amp; Italian (Apple SDK frameworks only, zero external packages)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Install in minutes</h2>
+          <p>Dialcraft is distributed exclusively through GitHub Releases and source builds — never on the App Store, because AGPL-3.0 is generally incompatible with App Store distribution terms.</p>
+        </div>
+
+        <div class="grid grid-3 steps">
+          <article class="card">
+            <span class="step-num">1</span>
+            <h3>Download the Release</h3>
+            <p>Grab the latest <code>Dialcraft-*-unsigned.ipa</code> (and SHA-256 checksum) from <a href="https://github.com/energyct/Dialcraft/releases/latest" rel="noopener">GitHub Releases</a>.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">2</span>
+            <h3>Sideload on iPhone</h3>
+            <p>Install using Sideloadly (Windows/macOS), AltStore Classic, or SideStore, then trust the developer certificate in iOS Settings.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">3</span>
+            <h3>Add your Auth Key</h3>
+            <p>Paste your 32-hex BLE Auth Key into <em>Settings → Auth Key</em>, force-close Mi Fitness, and connect over Bluetooth LE.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Privacy &amp; Security by design</h2>
+          <p>Every watchface is compiled locally on your iPhone. This website uses zero cookies, zero tracking, and zero external requests.</p>
+        </div>
+
+        <ul class="pill-list">
+          <li>Keychain-only Auth Key (<code>WhenUnlockedThisDeviceOnly</code>)</li>
+          <li>Zero <code>UserDefaults</code> sensitive storage</li>
+          <li>No firmware / OTA code (<code>data_type = 16</code> only)</li>
+          <li>No analytics, telemetry, or ads</li>
+          <li>Apple Privacy Manifest included</li>
+          <li>Open-source AGPL-3.0</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Dialcraft</strong> · Open-source under <a href="https://github.com/energyct/Dialcraft/blob/main/LICENSE" rel="noopener">AGPL-3.0</a> ·
+        <a href="https://github.com/energyct/Dialcraft" rel="noopener">GitHub</a> ·
+        <a href="https://github.com/energyct/Dialcraft/releases" rel="noopener">Releases</a> ·
+        <a href="https://github.com/energyct/Dialcraft/blob/main/SECURITY.md" rel="noopener">Security</a>
+      </p>
+      <p class="disclaimer">
+        Independent open-source project, not affiliated with, endorsed by, or sponsored by Xiaomi Inc. All product names and trademarks belong to their respective owners.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
