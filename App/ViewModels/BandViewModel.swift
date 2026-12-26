@@ -132,6 +132,39 @@ final class BandViewModel: ObservableObject {
         }
     }
 
+    func importDevicesFromMiFitness(url: URL) -> Result<[MiFitnessDeviceRecord], Error> {
+        do {
+            let records = try MiFitnessManifestReader.extractDevices(from: url)
+            appendLog(SanitizedLogEntry(message: "Mi Fitness import found \(records.count) device(s) (key not logged)"))
+            return .success(records)
+        } catch {
+            statusBanner = error.localizedDescription
+            appendLog(SanitizedLogEntry(message: "Mi Fitness import failed: \(error.localizedDescription)"))
+            return .failure(error)
+        }
+    }
+
+    func saveImportedAuthKey(_ record: MiFitnessDeviceRecord) {
+        let parsed: Data
+        switch XiaomiCrypto.validateAuthKey(hex: record.authKeyHex) {
+        case .success(let data):
+            parsed = data
+        case .failure(let validationError):
+            statusBanner = validationError.localizedDescription
+            return
+        }
+        do {
+            try keychain.saveAuthKey(parsed)
+            authKeyInput = ""
+            hasSavedAuthKey = true
+            statusBanner = String(format: String(localized: "Auth Key imported for %@ and saved in iOS Keychain."), record.name)
+            appendLog(SanitizedLogEntry(message: "Auth Key imported from Mi Fitness into Keychain (content not logged)"))
+        } catch {
+            statusBanner = error.localizedDescription
+            appendLog(SanitizedLogEntry(message: "Keychain save failed: \(error.localizedDescription)"))
+        }
+    }
+
     // MARK: - Libreria Design (solo grafica non sensibile)
 
     var activeBandWatchfaceName: String? {

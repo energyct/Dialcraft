@@ -478,6 +478,23 @@
         }
       }
     },
+    "Auth Key imported for %@ and saved in iOS Keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auth Key imported for %@ and saved in iOS Keychain."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auth Key importata per %@ e salvata nel Keychain di iOS."
+          }
+        }
+      }
+    },
     "Auth Key not configured yet": {
       "extractionState": "manual",
       "localizations": {
@@ -916,6 +933,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scegli file .bin o .face"
+          }
+        }
+      }
+    },
+    "Choose Device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Device"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli dispositivo"
           }
         }
       }
@@ -1634,6 +1668,23 @@
         }
       }
     },
+    "Dialcraft reads only the 32-hex Auth Key into your Keychain and discards the temporary copy immediately. Swipe Mi Fitness away before connecting in My Band.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialcraft reads only the 32-hex Auth Key into your Keychain and discards the temporary copy immediately. Swipe Mi Fitness away before connecting in My Band."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialcraft legge solo l'Auth Key da 32 caratteri hex nel Keychain ed elimina subito la copia temporanea. Chiudi forzatamente Mi Fitness prima di connetterti in Il mio Band."
+          }
+        }
+      }
+    },
     "Dimming": {
       "extractionState": "manual",
       "localizations": {
@@ -2246,6 +2297,40 @@
         }
       }
     },
+    "Import from Mi Fitness (no password)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Mi Fitness (no password)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa da Mi Fitness (senza password)"
+          }
+        }
+      }
+    },
+    "In the Files picker open: On My iPhone → Mi Fitness → MHWCahe → (folder) → VirtualDevice_registerList → manifest.sqlite (or pick the VirtualDevice_registerList folder).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the Files picker open: On My iPhone → Mi Fitness → MHWCahe → (folder) → VirtualDevice_registerList → manifest.sqlite (or pick the VirtualDevice_registerList folder)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nel selettore File apri: Su iPhone → Mi Fitness → MHWCahe → (cartella) → VirtualDevice_registerList → manifest.sqlite (oppure scegli la cartella VirtualDevice_registerList)."
+          }
+        }
+      }
+    },
     "Independent app compatible with Xiaomi Smart Band 11. Not affiliated with, endorsed by, or sponsored by Xiaomi.": {
       "extractionState": "manual",
       "localizations": {
@@ -2637,6 +2722,40 @@
         }
       }
     },
+    "Method 1 — Import from Mi Fitness (recommended)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Method 1 — Import from Mi Fitness (recommended)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metodo 1 — Importa da Mi Fitness (consigliato)"
+          }
+        }
+      }
+    },
+    "Method 2 — Manual setup (alternative)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Method 2 — Manual setup (alternative)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metodo 2 — Configurazione manuale (alternativa)"
+          }
+        }
+      }
+    },
     "Metric": {
       "extractionState": "manual",
       "localizations": {
@@ -2701,6 +2820,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "I miei design"
+          }
+        }
+      }
+    },
+    "Navigate to manifest.sqlite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigate to manifest.sqlite"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raggiungi manifest.sqlite"
           }
         }
       }
@@ -3589,6 +3725,23 @@
         }
       }
     },
+    "Select the device to import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the device to import"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona il dispositivo da importare"
+          }
+        }
+      }
+    },
     "Sending...": {
       "extractionState": "manual",
       "localizations": {
@@ -3908,6 +4061,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supportati in tutti i layout (Riga HH:MM:SS, Impilato 3 righe, lancetta Analogica/Ibrida). Nascosti automaticamente in Always-On Display per risparmiare batteria."
+          }
+        }
+      }
+    },
+    "Tap \"Import from Mi Fitness\" in Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap \"Import from Mi Fitness\" in Settings"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca \"Importa da Mi Fitness\" in Impostazioni"
           }
         }
       }
@@ -4554,6 +4724,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zero server esterni, zero cloud, zero account"
+          }
+        }
+      }
+    },
+    "Zero password, zero internet, 100% local on your iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zero password, zero internet, 100% local on your iPhone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zero password, zero internet, 100% locale sul tuo iPhone."
           }
         }
       }

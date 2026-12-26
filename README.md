@@ -120,13 +120,13 @@ Select your signing team in Xcode, choose your iPhone, and run (`Cmd + R`).
 
 ## Getting Started & Auth Key
 
-1. **Retrieve your Xiaomi BLE Auth Key** (16 bytes / 32 hex characters).
+1. **Import your Xiaomi BLE Auth Key (16 bytes / 32 hex chars) — zero password required:**
+   - **Recommended (100% offline on iPhone):** Open **Dialcraft → Settings → Import from Mi Fitness (no password)** and select `On My iPhone → Mi Fitness → MHWCahe → (folder) → VirtualDevice_registerList → manifest.sqlite` (or its `VirtualDevice_registerList` folder) via the native iOS Files picker. Dialcraft opens a temporary read-only copy, extracts only the 32-hex `encryptKey` into your hardware-backed Keychain, and deletes the temporary copy immediately.
+   - **Alternative (manual):** Use community open-source tools/guides such as [Gadgetbridge's Xiaomi pairing documentation](https://gadgetbridge.org/basics/pairing/xiaomi-auth-key/) or [huami-token](https://codeberg.org/argrento/huami-token) locally, then paste the 32-character hex key in **Settings → Auth Key**.
    - Dialcraft **never asks for your Xiaomi password** and never connects to Xiaomi servers.
-   - Use standard open-source community tools/guides such as [Gadgetbridge's Xiaomi pairing documentation](https://gadgetbridge.org/basics/pairing/xiaomi-auth-key/) or [huami-token](https://codeberg.org/argrento/huami-token) locally to obtain your own key.
-2. Open **Dialcraft → Settings → Auth Key** and paste the 32-character hex key (with or without `0x`). It is stored strictly in your iPhone's hardware-backed Keychain.
-3. **Force-close the official Mi Fitness app** (swipe up from the app switcher) — iOS does not allow two apps to share the Band's BLE session simultaneously.
-4. Go to **My Band → Search for Band → Connect & Authenticate**.
-5. Create a watchface in **Create** or import a `.bin` / `.face` file directly from **Home**, then tap **Install on Band**.
+2. **Force-close the official Mi Fitness app** (swipe up from the app switcher) — iOS does not allow two apps to share the Band's BLE session simultaneously.
+3. Go to **My Band → Search for Band → Connect & Authenticate**.
+4. Create a watchface in **Create** or import a `.bin` / `.face` file directly from **Home**, then tap **Install on Band**.
 
 ---
 
@@ -200,6 +200,7 @@ Dialcraft is an independent clean-room implementation. No code or graphical asse
 - [**Aem2512/Facet**](https://github.com/Aem2512/Facet) — GPL-3.0 / `link` AGPL-3.0-or-later
 - [**AstroBox-NG**](https://github.com/AstralSightStudios/AstroBox-NG) — AGPL-3.0 (with attribution)
 - [**vela-band-facekit**](https://github.com/aadct/vela-band-facekit) — MIT
+- [**xiaomi-band-ios-export**](https://github.com/artyomxx/xiaomi-band-ios-export) — MIT (`VirtualDevice_registerList/manifest.sqlite` schema reference)
 
 ---
 

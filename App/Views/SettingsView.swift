@@ -1,5 +1,6 @@
 import BandKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var viewModel: BandViewModel
@@ -8,10 +9,14 @@ struct SettingsView: View {
     @State private var showDiagnostics = false
     @State private var showLicensesSheet = false
     @State private var showAuthKeyGuide = false
+    @State private var showMiFitnessImporter = false
+    @State private var importedDevices: [MiFitnessDeviceRecord] = []
+    @State private var showImportedPicker = false
+    @State private var importFeedback: (isError: Bool, message: String)?
 
     private var appVersion: String {
-        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "7"
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "8"
         return "\(short) (\(build))"
     }
 
@@ -58,6 +63,25 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showAuthKeyGuide) {
             AuthKeyGuideSheet()
+        }
+        .sheet(isPresented: $showImportedPicker) {
+            MiFitnessDevicePickerSheet(devices: importedDevices) { record in
+                Haptics.success()
+                viewModel.saveImportedAuthKey(record)
+                importFeedback = (
+                    isError: false,
+                    message: String(format: String(localized: "Auth Key imported for %@ and saved in iOS Keychain."), record.name)
+                )
+                importedDevices = []
+                showImportedPicker = false
+            }
+        }
+        .fileImporter(
+            isPresented: $showMiFitnessImporter,
+            allowedContentTypes: [.data, .item, .folder],
+            allowsMultipleSelection: false
+        ) { result in
+            handleMiFitnessImport(result)
         }
     }
 
@@ -150,6 +174,22 @@ struct SettingsView: View {
             }
 
             Button {
+                importFeedback = nil
+                showMiFitnessImporter = true
+            } label: {
+                Label("Import from Mi Fitness (no password)", systemImage: "square.and.arrow.down.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+
+            if let feedback = importFeedback {
+                Label(feedback.message, systemImage: feedback.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundColor(feedback.isError ? .red : .green)
+            }
+
+            Button {
                 showAuthKeyGuide = true
             } label: {
                 Label("How to get your Auth Key", systemImage: "questionmark.circle.fill")
@@ -159,6 +199,33 @@ struct SettingsView: View {
             Text("The Auth Key identifies your Band 11 during local Bluetooth authentication. It is hardware-encrypted in the iOS Keychain (this device only, unlocked only) and never written to files, logs, or backups.")
                 .font(.caption2)
                 .foregroundColor(.secondary)
+        }
+    }
+
+    private func handleMiFitnessImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            Haptics.warning()
+            importFeedback = (isError: true, message: error.localizedDescription)
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            switch viewModel.importDevicesFromMiFitness(url: url) {
+            case .failure(let error):
+                Haptics.warning()
+                importFeedback = (isError: true, message: error.localizedDescription)
+            case .success(let records):
+                if records.count == 1, let single = records.first {
+                    Haptics.success()
+                    viewModel.saveImportedAuthKey(single)
+                    importFeedback = (
+                        isError: false,
+                        message: String(format: String(localized: "Auth Key imported for %@ and saved in iOS Keychain."), single.name)
+                    )
+                } else {
+                    importedDevices = records
+                    showImportedPicker = true
+                }
+            }
         }
     }
 
@@ -268,6 +335,7 @@ private struct LicensesSheet: View {
                     licenseRow(name: "Aem2512/Facet", license: "GPL-3.0 / link AGPL-3.0-or-later", url: "github.com/Aem2512/Facet")
                     licenseRow(name: "AstroBox-NG", license: "AGPL-3.0 (with attribution)", url: "github.com/AstralSightStudios/AstroBox-NG")
                     licenseRow(name: "vela-band-facekit", license: "MIT", url: "github.com/aadct/vela-band-facekit")
+                    licenseRow(name: "xiaomi-band-ios-export", license: "MIT", url: "github.com/artyomxx/xiaomi-band-ios-export")
                 }
                 Section("Notes & Trademarks") {
                     Text("No code or graphic assets from proprietary apps were decompiled or copied. All product names and trademarks belong to their respective owners and are used solely for compatibility identification.")
@@ -296,5 +364,44 @@ private struct LicensesSheet: View {
                 .foregroundColor(.secondary)
         }
         .padding(.vertical, 2)
+    }
+}
+
+private struct MiFitnessDevicePickerSheet: View {
+    let devices: [MiFitnessDeviceRecord]
+    let onSelect: (MiFitnessDeviceRecord) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Select the device to import") {
+                    ForEach(devices) { device in
+                        Button {
+                            onSelect(device)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(device.name)
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                if let model = device.model {
+                                    Text(model)
+                                        .font(.caption.monospaced())
+                                        .foregroundColor(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Choose Device")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
     }
 }

@@ -1,534 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Could not read your saved designs (%@). To avoid losing them, nothing was overwritten and a backup copy was saved as %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not read your saved designs (%@). To avoid losing them, nothing was overwritten and a backup copy was saved as %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossibile leggere i design salvati (%@). Per evitare di perderli non è stato sovrascritto nulla ed è stata salvata una copia di backup come %@."
-          }
-        }
-      }
-    },
-    "Could not access the saved designs index (%@). No existing data was overwritten.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not access the saved designs index (%@). No existing data was overwritten."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossibile accedere all'indice dei design salvati (%@). Nessun dato esistente è stato sovrascritto."
-          }
-        }
-      }
-    },
-    "Paste your 32-character hexadecimal Auth Key (16 bytes).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste your 32-character hexadecimal Auth Key (16 bytes)."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incolla la tua Auth Key esadecimale da 32 caratteri (16 byte)."
-          }
-        }
-      }
-    },
-    "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Caratteri non validi (%@). Usa solo cifre esadecimali 0–9 e A–F."
-          }
-        }
-      }
-    },
-    "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiave troppo corta (%d caratteri hex su 32). Controlla di aver copiato tutta la stringa."
-          }
-        }
-      }
-    },
-    "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiave troppo lunga (%d caratteri hex). Sembra un token dell'account Xiaomi invece della Auth Key BLE da 32 caratteri."
-          }
-        }
-      }
-    },
-    "Key is too long (%d of 32 hex characters). Remove any extra characters.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Key is too long (%d of 32 hex characters). Remove any extra characters."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiave troppo lunga (%d caratteri hex su 32). Rimuovi i caratteri in eccesso."
-          }
-        }
-      }
-    },
-    "Ready": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pronto"
-          }
-        }
-      }
-    },
-    "Band is busy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Band is busy"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Band occupato"
-          }
-        }
-      }
-    },
-    "Watchface already installed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watchface already installed"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watchface già presente"
-          }
-        }
-      }
-    },
-    "Insufficient storage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Insufficient storage"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Memoria insufficiente"
-          }
-        }
-      }
-    },
-    "Battery too low": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Battery too low"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batteria troppo bassa"
-          }
-        }
-      }
-    },
-    "Version older than installed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version older than installed"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versione inferiore a quella installata"
-          }
-        }
-      }
-    },
-    "Operation not supported": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Operation not supported"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Operazione non supportata"
-          }
-        }
-      }
-    },
-    "Maximum watchface count reached": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maximum watchface count reached"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Numero massimo di quadranti raggiunto"
-          }
-        }
-      }
-    },
-    "Device network error": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Device network error"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Errore di rete sul dispositivo"
-          }
-        }
-      }
-    },
-    "Operation rejected": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Operation rejected"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Operazione rifiutata"
-          }
-        }
-      }
-    },
-    "Verification failed (signature/integrity)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verification failed (signature/integrity)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verifica fallita (firma/integrità)"
-          }
-        }
-      }
-    },
-    "Installation failed on the band": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installation failed on the band"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installazione fallita sul Band"
-          }
-        }
-      }
-    },
-    "Installed successfully": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installed successfully"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installata con successo"
-          }
-        }
-      }
-    },
-    "Installed and activated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installed and activated"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installata e già attivata"
-          }
-        }
-      }
-    },
-    "Unknown": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sconosciuto"
-          }
-        }
-      }
-    },
-    "Charging": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Charging"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In carica"
-          }
-        }
-      }
-    },
-    "Not charging": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not charging"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non in carica"
-          }
-        }
-      }
-    },
-    "Fully charged": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fully charged"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carica completa"
-          }
-        }
-      }
-    },
-    "Idle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Idle"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inattivo"
-          }
-        }
-      }
-    },
-    "Starting L1 session...": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Starting L1 session..."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avvio sessione L1..."
-          }
-        }
-      }
-    },
-    "Authenticating...": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authenticating..."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autenticazione..."
-          }
-        }
-      }
-    },
-    "Authenticated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authenticated"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autenticato"
-          }
-        }
-      }
-    },
-    "Reading info & battery...": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reading info & battery..."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lettura info e batteria..."
-          }
-        }
-      }
-    },
-    "Preparing installation...": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparing installation..."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparazione installazione..."
-          }
-        }
-      }
-    },
-    "Uploading watchface (%d%%)...": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uploading watchface (%d%%)..."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trasferimento watchface (%d%%)..."
-          }
-        }
-      }
-    },
-    "Verifying on band...": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verifying on band..."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verifica sul Band..."
-          }
-        }
-      }
-    },
     "Activating watchface...": {
       "localizations": {
         "en": {
@@ -545,130 +17,50 @@
         }
       }
     },
-    "Error: %@": {
+    "All frames in a list must have identical width and height.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error: %@"
+            "value": "All frames in a list must have identical width and height."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Errore: %@"
+            "value": "Tutti i frame della stessa lista devono avere identica larghezza e altezza."
           }
         }
       }
     },
-    "Invalid Auth Key: exactly 32 hexadecimal characters (16 bytes) are required.": {
+    "An image list cannot be empty.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid Auth Key: exactly 32 hexadecimal characters (16 bytes) are required."
+            "value": "An image list cannot be empty."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auth Key non valida: servono esattamente 32 cifre esadecimali (16 byte)."
+            "value": "Una lista di immagini non può essere vuota."
           }
         }
       }
     },
-    "BLE connection interrupted.": {
+    "Analog": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "BLE connection interrupted."
+            "value": "Analog"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connessione BLE interrotta."
-          }
-        }
-      }
-    },
-    "Timeout during: %@. Force-close Mi Fitness and try again.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timeout during: %@. Force-close Mi Fitness and try again."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timeout durante: %@. Chiudi forzatamente Mi Fitness e riprova."
-          }
-        }
-      }
-    },
-    "Auth Key rejected by the band. Verify you entered the right key for this device.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auth Key rejected by the band. Verify you entered the right key for this device."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auth Key non accettata dal Band. Verifica di aver inserito la chiave corretta per questo dispositivo."
-          }
-        }
-      }
-    },
-    "Authentication rejected by the band: %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authentication rejected by the band: %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autenticazione rifiutata dal Band: %@."
-          }
-        }
-      }
-    },
-    "Protocol error: %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protocol error: %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Errore protocollo: %@."
-          }
-        }
-      }
-    },
-    "Session is not authenticated.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Session is not authenticated."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessione non autenticata."
+            "value": "Analogico"
           }
         }
       }
@@ -689,18 +81,532 @@
         }
       }
     },
-    "Installation rejected by the band: %@ (code %llu).": {
+    "Auth Key rejected by the band. Verify you entered the right key for this device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installation rejected by the band: %@ (code %llu)."
+            "value": "Auth Key rejected by the band. Verify you entered the right key for this device."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installazione rifiutata dal Band: %@ (codice %llu)."
+            "value": "Auth Key non accettata dal Band. Verifica di aver inserito la chiave corretta per questo dispositivo."
+          }
+        }
+      }
+    },
+    "Authenticated": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authenticated"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autenticato"
+          }
+        }
+      }
+    },
+    "Authenticating...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authenticating..."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autenticazione..."
+          }
+        }
+      }
+    },
+    "Authentication rejected by the band: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authentication rejected by the band: %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autenticazione rifiutata dal Band: %@."
+          }
+        }
+      }
+    },
+    "BLE connection interrupted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BLE connection interrupted."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connessione BLE interrotta."
+          }
+        }
+      }
+    },
+    "Band is busy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band is busy"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band occupato"
+          }
+        }
+      }
+    },
+    "Bar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra"
+          }
+        }
+      }
+    },
+    "Battery": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batteria"
+          }
+        }
+      }
+    },
+    "Battery too low": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery too low"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batteria troppo bassa"
+          }
+        }
+      }
+    },
+    "Bold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grassetto"
+          }
+        }
+      }
+    },
+    "Calories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calorie"
+          }
+        }
+      }
+    },
+    "Charging": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charging"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In carica"
+          }
+        }
+      }
+    },
+    "Classic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classico"
+          }
+        }
+      }
+    },
+    "Colon (:)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colon (:)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due punti (:)"
+          }
+        }
+      }
+    },
+    "Compact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compact"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatto"
+          }
+        }
+      }
+    },
+    "Compact (10:09₄₂)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compact (10:09₄₂)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatti (10:09₄₂)"
+          }
+        }
+      }
+    },
+    "Could not access the saved designs index (%@). No existing data was overwritten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not access the saved designs index (%@). No existing data was overwritten."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile accedere all'indice dei design salvati (%@). Nessun dato esistente è stato sovrascritto."
+          }
+        }
+      }
+    },
+    "Could not access the selected Mi Fitness file or folder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not access the selected Mi Fitness file or folder."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile accedere al file o alla cartella Mi Fitness selezionata."
+          }
+        }
+      }
+    },
+    "Could not open manifest.sqlite as a read-only SQLite database.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open manifest.sqlite as a read-only SQLite database."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aprire manifest.sqlite come database SQLite in sola lettura."
+          }
+        }
+      }
+    },
+    "Could not read your saved designs (%@). To avoid losing them, nothing was overwritten and a backup copy was saved as %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read your saved designs (%@). To avoid losing them, nothing was overwritten and a backup copy was saved as %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile leggere i design salvati (%@). Per evitare di perderli non è stato sovrascritto nulla ed è stata salvata una copia di backup come %@."
+          }
+        }
+      }
+    },
+    "Dash (-)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dash (-)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trattino (-)"
+          }
+        }
+      }
+    },
+    "Device network error": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device network error"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errore di rete sul dispositivo"
+          }
+        }
+      }
+    },
+    "Diagonal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagonal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagonale"
+          }
+        }
+      }
+    },
+    "Dot (.)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot (.)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punto (.)"
+          }
+        }
+      }
+    },
+    "Error: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errore: %@"
+          }
+        }
+      }
+    },
+    "Fully charged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fully charged"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carica completa"
+          }
+        }
+      }
+    },
+    "Gradient": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradient"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradiente"
+          }
+        }
+      }
+    },
+    "Heart Rate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart Rate"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battito"
+          }
+        }
+      }
+    },
+    "Heavy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heavy"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra"
+          }
+        }
+      }
+    },
+    "Hybrid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hybrid"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ibrido"
+          }
+        }
+      }
+    },
+    "Idle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inattivo"
+          }
+        }
+      }
+    },
+    "Inline (10:09:42)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inline (10:09:42)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estesi (10:09:42)"
+          }
+        }
+      }
+    },
+    "Installation failed on the band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation failed on the band"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installazione fallita sul Band"
           }
         }
       }
@@ -721,82 +627,114 @@
         }
       }
     },
-    "Watchface file is too small (%d bytes; minimum 168).": {
+    "Installation rejected by the band: %@ (code %llu).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Watchface file is too small (%d bytes; minimum 168)."
+            "value": "Installation rejected by the band: %@ (code %llu)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "File watchface troppo piccolo (%d byte; minimo 168)."
+            "value": "Installazione rifiutata dal Band: %@ (codice %llu)."
           }
         }
       }
     },
-    "Not a valid Xiaomi watchface (missing 5A A5 34 12 magic header).": {
+    "Installed and activated": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not a valid Xiaomi watchface (missing 5A A5 34 12 magic header)."
+            "value": "Installed and activated"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il file non è una watchface Xiaomi valida (magic 5A A5 34 12 assente)."
+            "value": "Installata e già attivata"
           }
         }
       }
     },
-    "Missing or invalid watchface ID in header (expected ASCII digits at 0x28).": {
+    "Installed successfully": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missing or invalid watchface ID in header (expected ASCII digits at 0x28)."
+            "value": "Installed successfully"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID watchface mancante o non valido nell'header (attese cifre ASCII a 0x28)."
+            "value": "Installata con successo"
           }
         }
       }
     },
-    "Unreadable watchface title in header.": {
+    "Insufficient storage": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unreadable watchface title in header."
+            "value": "Insufficient storage"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Titolo watchface non leggibile nell'header."
+            "value": "Memoria insufficiente"
           }
         }
       }
     },
-    "Invalid watchface ID (%@): expected 1–14 ASCII digits.": {
+    "Invalid Auth Key: exactly 32 hexadecimal characters (16 bytes) are required.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid watchface ID (%@): expected 1–14 ASCII digits."
+            "value": "Invalid Auth Key: exactly 32 hexadecimal characters (16 bytes) are required."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID watchface non valido (%@): attese 1–14 cifre ASCII."
+            "value": "Auth Key non valida: servono esattamente 32 cifre esadecimali (16 byte)."
+          }
+        }
+      }
+    },
+    "Invalid RLE4 stream: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid RLE4 stream: %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stream RLE4 non valido: %@."
+          }
+        }
+      }
+    },
+    "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caratteri non validi (%@). Usa solo cifre esadecimali 0–9 e A–F."
           }
         }
       }
@@ -833,6 +771,22 @@
         }
       }
     },
+    "Invalid watchface ID (%@): expected 1–14 ASCII digits.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid watchface ID (%@): expected 1–14 ASCII digits."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID watchface non valido (%@): attese 1–14 cifre ASCII."
+          }
+        }
+      }
+    },
     "Invalid watchface preview size (%dx%d): expected 212x520.": {
       "localizations": {
         "en": {
@@ -849,258 +803,50 @@
         }
       }
     },
-    "An image list cannot be empty.": {
+    "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An image list cannot be empty."
+            "value": "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una lista di immagini non può essere vuota."
+            "value": "Chiave troppo lunga (%d caratteri hex). Sembra un token dell'account Xiaomi invece della Auth Key BLE da 32 caratteri."
           }
         }
       }
     },
-    "Too many frames in list (%d; maximum 255).": {
+    "Key is too long (%d of 32 hex characters). Remove any extra characters.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Too many frames in list (%d; maximum 255)."
+            "value": "Key is too long (%d of 32 hex characters). Remove any extra characters."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Troppi frame in una lista (%d; massimo 255)."
+            "value": "Chiave troppo lunga (%d caratteri hex su 32). Rimuovi i caratteri in eccesso."
           }
         }
       }
     },
-    "All frames in a list must have identical width and height.": {
+    "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All frames in a list must have identical width and height."
+            "value": "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutti i frame della stessa lista devono avere identica larghezza e altezza."
-          }
-        }
-      }
-    },
-    "Value count (%d) does not match frame count (%d).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value count (%d) does not match frame count (%d)."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Numero di valori (%d) diverso dal numero di frame (%d)."
-          }
-        }
-      }
-    },
-    "Invalid RLE4 stream: %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid RLE4 stream: %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stream RLE4 non valido: %@."
-          }
-        }
-      }
-    },
-    "Solid": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solid"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colore"
-          }
-        }
-      }
-    },
-    "Gradient": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gradient"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gradiente"
-          }
-        }
-      }
-    },
-    "Photo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Photo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foto"
-          }
-        }
-      }
-    },
-    "Vertical": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vertical"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verticale"
-          }
-        }
-      }
-    },
-    "Diagonal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagonal"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagonale"
-          }
-        }
-      }
-    },
-    "Radial": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Radial"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Radiale"
-          }
-        }
-      }
-    },
-    "Modern": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modern"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moderno"
-          }
-        }
-      }
-    },
-    "Rounded": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rounded"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrotondato"
-          }
-        }
-      }
-    },
-    "Technical": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Technical"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tecnico"
-          }
-        }
-      }
-    },
-    "Classic": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Classic"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Classico"
-          }
-        }
-      }
-    },
-    "Compact": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compact"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compatto"
+            "value": "Chiave troppo corta (%d caratteri hex su 32). Controlla di aver copiato tutta la stringa."
           }
         }
       }
@@ -1121,18 +867,18 @@
         }
       }
     },
-    "Regular": {
+    "Maximum watchface count reached": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regular"
+            "value": "Maximum watchface count reached"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Normale"
+            "value": "Numero massimo di quadranti raggiunto"
           }
         }
       }
@@ -1153,198 +899,6 @@
         }
       }
     },
-    "Bold": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bold"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grassetto"
-          }
-        }
-      }
-    },
-    "Heavy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heavy"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extra"
-          }
-        }
-      }
-    },
-    "Row": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Row"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riga"
-          }
-        }
-      }
-    },
-    "Stacked": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stacked"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impilato"
-          }
-        }
-      }
-    },
-    "Analog": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analog"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analogico"
-          }
-        }
-      }
-    },
-    "Hybrid": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hybrid"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ibrido"
-          }
-        }
-      }
-    },
-    "Compact (10:09₄₂)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compact (10:09₄₂)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compatti (10:09₄₂)"
-          }
-        }
-      }
-    },
-    "Inline (10:09:42)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inline (10:09:42)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estesi (10:09:42)"
-          }
-        }
-      }
-    },
-    "Ticking (1s)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ticking (1s)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scatti (1s)"
-          }
-        }
-      }
-    },
-    "Smooth": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smooth"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fluida"
-          }
-        }
-      }
-    },
-    "Colon (:)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colon (:)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Due punti (:)"
-          }
-        }
-      }
-    },
-    "Dot (.)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot (.)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Punto (.)"
-          }
-        }
-      }
-    },
     "Middle Dot (·)": {
       "localizations": {
         "en": {
@@ -1361,34 +915,68 @@
         }
       }
     },
-    "Dash (-)": {
+    "Missing or invalid watchface ID in header (expected ASCII digits at 0x28).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dash (-)"
+            "value": "Missing or invalid watchface ID in header (expected ASCII digits at 0x28)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trattino (-)"
+            "value": "ID watchface mancante o non valido nell'header (attese cifre ASCII a 0x28)."
           }
         }
       }
     },
-    "Space": {
+    "Modern": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Space"
+            "value": "Modern"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spazio"
+            "value": "Moderno"
+          }
+        }
+      }
+    },
+    "No VirtualDevice_registerList/manifest.sqlite found in the selected folder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No VirtualDevice_registerList/manifest.sqlite found in the selected folder."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun file VirtualDevice_registerList/manifest.sqlite trovato nella cartella selezionata."
+          }
+        }
+      }
+    },
+    "No valid 32-character BLE Auth Keys were found in this Mi Fitness database.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No valid 32-character BLE Auth Keys were found in this Mi Fitness database."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna Auth Key BLE valida da 32 caratteri trovata in questo database Mi Fitness."
           }
         }
       }
@@ -1409,162 +997,34 @@
         }
       }
     },
-    "Steps": {
+    "Not a valid Xiaomi watchface (missing 5A A5 34 12 magic header).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steps"
+            "value": "Not a valid Xiaomi watchface (missing 5A A5 34 12 magic header)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Passi"
+            "value": "Il file non è una watchface Xiaomi valida (magic 5A A5 34 12 assente)."
           }
         }
       }
     },
-    "Heart Rate": {
+    "Not charging": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart Rate"
+            "value": "Not charging"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Battito"
-          }
-        }
-      }
-    },
-    "Battery": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Battery"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batteria"
-          }
-        }
-      }
-    },
-    "Calories": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calories"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calorie"
-          }
-        }
-      }
-    },
-    "SpO2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SpO2"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SpO2"
-          }
-        }
-      }
-    },
-    "Stress": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stress"
-          }
-        }
-      }
-    },
-    "Sleep": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sleep"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonno"
-          }
-        }
-      }
-    },
-    "Standing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standing"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In piedi"
-          }
-        }
-      }
-    },
-    "Temperature": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temperature"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temperatura"
-          }
-        }
-      }
-    },
-    "Weather": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weather"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meteo"
+            "value": "Non in carica"
           }
         }
       }
@@ -1585,6 +1045,166 @@
         }
       }
     },
+    "Operation not supported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operation not supported"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operazione non supportata"
+          }
+        }
+      }
+    },
+    "Operation rejected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operation rejected"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operazione rifiutata"
+          }
+        }
+      }
+    },
+    "Paste your 32-character hexadecimal Auth Key (16 bytes).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste your 32-character hexadecimal Auth Key (16 bytes)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incolla la tua Auth Key esadecimale da 32 caratteri (16 byte)."
+          }
+        }
+      }
+    },
+    "Photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        }
+      }
+    },
+    "Preparing installation...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing installation..."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparazione installazione..."
+          }
+        }
+      }
+    },
+    "Protocol error: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protocol error: %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errore protocollo: %@."
+          }
+        }
+      }
+    },
+    "Radial": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radial"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radiale"
+          }
+        }
+      }
+    },
+    "Reading info & battery...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading info & battery..."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lettura info e batteria..."
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pronto"
+          }
+        }
+      }
+    },
+    "Regular": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normale"
+          }
+        }
+      }
+    },
     "Ring": {
       "localizations": {
         "en": {
@@ -1601,18 +1221,517 @@
         }
       }
     },
-    "Bar": {
+    "Rounded": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bar"
+            "value": "Rounded"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barra"
+            "value": "Arrotondato"
+          }
+        }
+      }
+    },
+    "Row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riga"
+          }
+        }
+      }
+    },
+    "Session is not authenticated.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session is not authenticated."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessione non autenticata."
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonno"
+          }
+        }
+      }
+    },
+    "Smooth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smooth"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fluida"
+          }
+        }
+      }
+    },
+    "Solid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solid"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colore"
+          }
+        }
+      }
+    },
+    "SpO2": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpO2"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpO2"
+          }
+        }
+      }
+    },
+    "Space": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spazio"
+          }
+        }
+      }
+    },
+    "Stacked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacked"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impilato"
+          }
+        }
+      }
+    },
+    "Standing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standing"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In piedi"
+          }
+        }
+      }
+    },
+    "Starting L1 session...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting L1 session..."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvio sessione L1..."
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passi"
+          }
+        }
+      }
+    },
+    "Stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        }
+      }
+    },
+    "Technical": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technical"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tecnico"
+          }
+        }
+      }
+    },
+    "Temperature": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura"
+          }
+        }
+      }
+    },
+    "The registerList_de data is not a valid binary plist archive.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The registerList_de data is not a valid binary plist archive."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dati di registerList_de non sono un archivio binary plist valido."
+          }
+        }
+      }
+    },
+    "The selected manifest.sqlite does not contain a registerList_de entry.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected manifest.sqlite does not contain a registerList_de entry."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file manifest.sqlite selezionato non contiene la voce registerList_de."
+          }
+        }
+      }
+    },
+    "Ticking (1s)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticking (1s)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scatti (1s)"
+          }
+        }
+      }
+    },
+    "Timeout during: %@. Force-close Mi Fitness and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeout during: %@. Force-close Mi Fitness and try again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeout durante: %@. Chiudi forzatamente Mi Fitness e riprova."
+          }
+        }
+      }
+    },
+    "Too many frames in list (%d; maximum 255).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many frames in list (%d; maximum 255)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troppi frame in una lista (%d; massimo 255)."
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sconosciuto"
+          }
+        }
+      }
+    },
+    "Unreadable watchface title in header.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreadable watchface title in header."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titolo watchface non leggibile nell'header."
+          }
+        }
+      }
+    },
+    "Uploading watchface (%d%%)...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploading watchface (%d%%)..."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trasferimento watchface (%d%%)..."
+          }
+        }
+      }
+    },
+    "Value count (%d) does not match frame count (%d).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value count (%d) does not match frame count (%d)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numero di valori (%d) diverso dal numero di frame (%d)."
+          }
+        }
+      }
+    },
+    "Verification failed (signature/integrity)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification failed (signature/integrity)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica fallita (firma/integrità)"
+          }
+        }
+      }
+    },
+    "Verifying on band...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying on band..."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica sul Band..."
+          }
+        }
+      }
+    },
+    "Version older than installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version older than installed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versione inferiore a quella installata"
+          }
+        }
+      }
+    },
+    "Vertical": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verticale"
+          }
+        }
+      }
+    },
+    "Watchface already installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watchface already installed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watchface già presente"
+          }
+        }
+      }
+    },
+    "Watchface file is too small (%d bytes; minimum 168).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watchface file is too small (%d bytes; minimum 168)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File watchface troppo piccolo (%d byte; minimo 168)."
+          }
+        }
+      }
+    },
+    "Weather": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meteo"
+          }
+        }
+      }
+    },
+    "Xiaomi wearable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi wearable"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivo Xiaomi"
           }
         }
       }

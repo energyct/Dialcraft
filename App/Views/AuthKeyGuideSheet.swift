@@ -20,7 +20,25 @@ struct AuthKeyGuideSheet: View {
                     .padding(.vertical, 4)
                 }
 
-                Section("Step-by-step setup") {
+                Section("Method 1 — Import from Mi Fitness (recommended)") {
+                    guideStep(
+                        number: "1",
+                        title: "Tap \"Import from Mi Fitness\" in Settings",
+                        detail: "Zero password, zero internet, 100% local on your iPhone."
+                    )
+                    guideStep(
+                        number: "2",
+                        title: "Navigate to manifest.sqlite",
+                        detail: "In the Files picker open: On My iPhone → Mi Fitness → MHWCahe → (folder) → VirtualDevice_registerList → manifest.sqlite (or pick the VirtualDevice_registerList folder)."
+                    )
+                    guideStep(
+                        number: "3",
+                        title: "Force-close Mi Fitness before connecting",
+                        detail: "Dialcraft reads only the 32-hex Auth Key into your Keychain and discards the temporary copy immediately. Swipe Mi Fitness away before connecting in My Band."
+                    )
+                }
+
+                Section("Method 2 — Manual setup (alternative)") {
                     guideStep(
                         number: "1",
                         title: "Retrieve your Auth Key locally",
@@ -35,11 +53,6 @@ struct AuthKeyGuideSheet: View {
                         number: "3",
                         title: "Paste it in Settings → Auth Key",
                         detail: "Watch the live counter reach 32 / 32 hex. Once saved, it stays exclusively inside your iPhone's encrypted Keychain."
-                    )
-                    guideStep(
-                        number: "4",
-                        title: "Force-close Mi Fitness before connecting",
-                        detail: "On iOS, two apps cannot share the band's BLE connection. Swipe Mi Fitness away from the app switcher, then tap Connect in My Band."
                     )
                 }
 

@@ -4,6 +4,15 @@ All notable changes to **Dialcraft** (watchface studio for Xiaomi Smart Band 11)
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-26
+
+### Added
+- **Direct 100% offline Auth Key import from Mi Fitness (`manifest.sqlite`)**: pick `On My iPhone → Mi Fitness → MHWCahe → ... → VirtualDevice_registerList → manifest.sqlite` (or its folder) in **Settings → Import from Mi Fitness (no password)** to extract the 32-hex BLE Auth Key directly into the iOS Keychain without a computer or Xiaomi password.
+- Pure-Swift, bounds-checked `MiFitnessRegisterListParser` (safe `bplist00` + `NSKeyedArchiver` reader — zero `NSKeyedUnarchiver` class instantiation) in `BandKit`, with full unit tests in `MiFitnessRegisterListParserTests`.
+- Read-only system `SQLite3` wrapper (`MiFitnessManifestReader`) that cleans up its isolated temporary copy immediately in `defer` and never logs sensitive values.
+- Multi-device picker sheet when more than one paired device is found (displays name & model only, never prints the raw Auth Key).
+- Updated **Auth Key Guide** (Method 1: Mi Fitness import; Method 2: manual) and EN/IT String Catalog entries.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added
