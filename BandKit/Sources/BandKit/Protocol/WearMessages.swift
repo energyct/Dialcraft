@@ -422,7 +422,7 @@ public enum WearMessages {
         }
         let chargeRaw = battery.varint(field: 2) ?? 0
         let chargeStatus = ChargeStatus(rawValue: chargeRaw) ?? .unknown
-        return DeviceBattery(capacity: Int(capacity), chargeStatus: chargeStatus)
+        return DeviceBattery(capacity: Int(clamping: capacity), chargeStatus: chargeStatus)
     }
 
     public static func parseDeviceInfo(systemData: Data) throws -> DeviceInfo {

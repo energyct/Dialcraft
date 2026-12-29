@@ -6,7 +6,7 @@ Thank you for your interest in contributing to **Dialcraft** (watchface studio f
 
 1. **Clean-room engineering only**
    - Never decompile, disassemble, or copy code or graphic assets from closed-source apps.
-   - Never invent BLE UUIDs, protobuf fields, binary offsets, or watchface data source codes. Every protocol change must cite verified open-source references (`Gadgetbridge`, `Aem2512/Facet`, `AstroBox-NG`, `vela-band-facekit`) or your own hardware Bluetooth captures.
+   - Never invent BLE UUIDs, protobuf fields, binary offsets, or watchface data source codes. Every protocol change must cite verified open-source references (`Gadgetbridge`, `Aem2512/Facet`, `AstroBox-NG`, `vela-band-facekit`, `xiaomi-band-ios-export`) or your own hardware Bluetooth captures.
 2. **Never add firmware or OTA capabilities**
    - `MassDataType` in `BandKit/Sources/BandKit/Protocol/MassFraming.swift` must remain strictly limited to `watchface = 16`. PRs adding firmware/OTA commands will not be accepted.
 3. **Zero sensitive data leakage**
@@ -35,7 +35,7 @@ open Dialcraft.xcodeproj
 
 1. Fork the repository and create a feature branch from `main`.
 2. Write unit tests in `BandKit/Tests/BandKitTests/` for protocol or compiler changes (Arrange-Act-Assert style).
-3. Ensure `swift test --package-path BandKit` passes and the GitHub Actions workflow **Build iOS (unsigned IPA)** is green.
+3. Ensure `swift test --package-path BandKit` passes and the GitHub Actions workflow **Build & Test iOS** is green.
 4. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
 5. Fill out the pull request checklist completely.
 

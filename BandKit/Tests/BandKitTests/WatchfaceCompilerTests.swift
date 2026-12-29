@@ -153,6 +153,10 @@ final class WatchfaceCompilerTests: XCTestCase {
         XCTAssertEqual(readU32(bytes, s0 + 156), 0)
         XCTAssertEqual(readU32(bytes, s1 + 156), 1)
 
+        // Verifica deduplicazione immagini su schermo 0 (bg duplicato + handImg => 2 immagini, non 3)
+        let imageCount = Int(readU32(bytes, s0 + 8 + 2 * 8))
+        XCTAssertEqual(imageCount, 2)
+
         // Verifica record animazione (kind=4, 12 B) su schermo 0
         let animCount = Int(readU32(bytes, s0 + 8 + 4 * 8))
         let animRow = Int(readU32(bytes, s0 + 12 + 4 * 8))
@@ -267,5 +271,54 @@ final class WatchfaceCompilerTests: XCTestCase {
         let generated = WatchfaceContainerBuilder.generateUniqueID()
         XCTAssertTrue(generated.count <= 14)
         XCTAssertTrue(generated.allSatisfy { $0.isASCII && $0.isNumber })
+    }
+
+    func testRLE4BoundaryRunsAndBGRAOrder() throws {
+        // Single pixel RGB(0x11, 0x22, 0x33, 0xFF) -> BGRA(0x33, 0x22, 0x11, 0xFF)
+        let single = try RawImage(width: 1, height: 1, rgba: [0x11, 0x22, 0x33, 0xFF])
+        let packedSingle = Array(RLE4Encoder.packedStream(for: single))
+        XCTAssertEqual(readU32(packedSingle, 0), RLE4Encoder.magic)
+        XCTAssertEqual(Array(packedSingle[8...]), [0x01, 0x33, 0x22, 0x11, 0xFF])
+        let decodedSingle = try RLE4Encoder.decodePackedStream(Data(packedSingle), width: 1, height: 1)
+        XCTAssertEqual(decodedSingle.rgba, single.rgba)
+
+        // Run length boundaries: 127 (single run token) and 128 (split into 127 + 1)
+        for width in [127, 128] {
+            let solid = try RawImage.solid(width: width, height: 1, r: 0x11, g: 0x22, b: 0x33)
+            let packed = RLE4Encoder.packedStream(for: solid)
+            let expectedTokens = width == 127 ? 5 : 10
+            XCTAssertEqual(packed.count, 8 + expectedTokens)
+            let decoded = try RLE4Encoder.decodePackedStream(packed, width: width, height: 1)
+            XCTAssertEqual(decoded.rgba, solid.rgba)
+        }
+    }
+
+    func testListWidgetAndInvalidListValues() throws {
+        let preview = try RawImage.solid(width: 212, height: 520, r: 0, g: 0, b: 0)
+        let frameA = try RawImage.solid(width: 12, height: 12, r: 255, g: 200, b: 0)
+        let frameB = try RawImage.solid(width: 12, height: 12, r: 0, g: 200, b: 255)
+
+        let compiled = try WatchfaceContainerBuilder.build(
+            id: "910000001234",
+            title: "List Test",
+            preview: preview,
+            parts: [.list(x: 90, y: 120, source: .weatherCondition, values: [0, 1], frames: [frameA, frameB])]
+        )
+        let bytes = Array(compiled)
+        let s0 = WatchfaceContainerBuilder.mainHeaderSize
+        let widgetCount = Int(readU32(bytes, s0 + 8 + 7 * 8))
+        XCTAssertEqual(widgetCount, 1)
+
+        do {
+            _ = try WatchfaceContainerBuilder.build(
+                id: "910000001235",
+                title: "Bad List",
+                preview: preview,
+                parts: [.list(x: 90, y: 120, source: .weatherCondition, values: [0], frames: [frameA, frameB])]
+            )
+            XCTFail("Expected invalidListValues")
+        } catch let error as WatchfaceCompilerError {
+            XCTAssertEqual(error, .invalidListValues(frameCount: 2, valueCount: 1))
+        }
     }
 }

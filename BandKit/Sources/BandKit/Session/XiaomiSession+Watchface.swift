@@ -1,9 +1,9 @@
 import Foundation
 
-/// Estensione Fase 2 di `XiaomiSession` per gestione quadranti e upload MASS (`data_type = 16`).
-/// Fonti:
+/// Phase 2 extension of `XiaomiSession` for watchface management and MASS upload (`data_type = 16`).
+/// Clean-room references:
 /// - Gadgetbridge: XiaomiWatchfaceService.java, XiaomiDataUploadService.java
-/// - Facet: app/src/main/java/com/facet/band/link/MiBand.java (righe 290-455)
+/// - Facet: app/src/main/java/com/facet/band/link/MiBand.java (lines 290-455)
 /// - AstroBox-NG-Module-Core: src/device/xiaomi/components/watchface.rs, install.rs, mass.rs
 extension XiaomiSession {
     public func listWatchfaces() async throws -> [InstalledWatchface] {
@@ -24,8 +24,12 @@ extension XiaomiSession {
         defer { isOperating = false }
 
         let ok = try await setWatchfaceInternal(id: id)
-        if ok, let refreshed = try? await fetchWatchfaceListInternal() {
-            lastInstalledWatchfaces = refreshed
+        if ok {
+            do {
+                lastInstalledWatchfaces = try await fetchWatchfaceListInternal()
+            } catch {
+                log("Watchface list refresh after activation failed: \(error.localizedDescription)")
+            }
         }
         return ok
     }
@@ -37,14 +41,18 @@ extension XiaomiSession {
         defer { isOperating = false }
 
         let ok = try await removeWatchfaceInternal(id: id)
-        if ok, let refreshed = try? await fetchWatchfaceListInternal() {
-            lastInstalledWatchfaces = refreshed
+        if ok {
+            do {
+                lastInstalledWatchfaces = try await fetchWatchfaceListInternal()
+            } catch {
+                log("Watchface list refresh after removal failed: \(error.localizedDescription)")
+            }
         }
         return ok
     }
 
-    /// Valida, trasferisce e attiva una watchface `.bin` / `.face` gia' compilata.
-    /// Non modifica alcun byte del file e rifiuta qualsiasi file privo di magic `5A A5 34 12`.
+    /// Validates, transfers, and activates a pre-compiled `.bin` / `.face` watchface.
+    /// Rejects any file without the `5A A5 34 12` container magic.
     public func installWatchface(
         fileData: Data,
         onProgress: ((WatchfaceUploadProgress) -> Void)? = nil
@@ -62,12 +70,13 @@ extension XiaomiSession {
         isOperating = true
         defer {
             onMassPartAcked = nil
+            highestSentMassPart = 0
             activePatienceOverride = nil
             isAwaitingInstallResult = false
             bufferedInstallResult = nil
             isOperating = false
             if case .failed = phase {
-                // Mantiene lo stato di errore per la UI.
+                // Keep error state visible for the UI.
             } else if encryptionInitialized {
                 phase = .authenticated
             }
@@ -75,19 +84,29 @@ extension XiaomiSession {
 
         do {
             phase = .preparingWatchface
-            log("Installazione watchface id=\(fileInfo.id), size=\(fileInfo.fileSize) B, ver=\(fileInfo.versionCode)")
+            log("Installing watchface id=\(fileInfo.id), size=\(fileInfo.fileSize) B, ver=\(fileInfo.versionCode)")
 
             var installed = try await fetchWatchfaceListInternal()
             lastInstalledWatchfaces = installed
             let hadSameID = installed.contains { $0.id == fileInfo.id }
 
             if let existing = installed.first(where: { $0.id == fileInfo.id }), existing.canRemove {
-                log("Watchface \(fileInfo.id) gia' presente: rimozione preventiva...")
+                log("Watchface \(fileInfo.id) already installed: removing before upload...")
                 if existing.isCurrent, let fallback = pickFallbackWatchface(from: installed, excluding: existing.id) {
-                    _ = try await setWatchfaceInternal(id: fallback.id)
+                    let switched = try await setWatchfaceInternal(id: fallback.id)
+                    if !switched {
+                        log("Fallback watchface activation not confirmed for id=\(fallback.id)")
+                    }
                 }
-                _ = try await removeWatchfaceInternal(id: existing.id)
-                installed = (try? await fetchWatchfaceListInternal()) ?? installed
+                let removed = try await removeWatchfaceInternal(id: existing.id)
+                if !removed {
+                    log("Pre-removal of existing watchface \(existing.id) was not confirmed")
+                }
+                do {
+                    installed = try await fetchWatchfaceListInternal()
+                } catch {
+                    log("Watchface list refresh after pre-removal failed: \(error.localizedDescription)")
+                }
             }
 
             let installAck = try await prepareInstallWithSingleRetry(
@@ -106,7 +125,7 @@ extension XiaomiSession {
                 installPrepareSlice: installAck.expectedSliceLength,
                 negotiatedMPS: negotiatedMPS
             )
-            let resumeOffset = min(Int(massAck.remainedDataLength), fileData.count)
+            let resumeOffset = min(Int(clamping: massAck.remainedDataLength), fileData.count)
             let massPayload = try MassFraming.buildPayload(
                 fileData: fileData,
                 dataType: .watchface,
@@ -114,25 +133,27 @@ extension XiaomiSession {
                 resumeOffset: resumeOffset
             )
             let parts = try MassFraming.splitIntoParts(payload: massPayload, sliceLength: sliceLength)
-            log("MASS pronto: slice=\(sliceLength), parti=\(parts.count), resume=\(resumeOffset)")
+            log("MASS ready: slice=\(sliceLength), parts=\(parts.count), resume=\(resumeOffset)")
 
-            // Abilita il buffering di REPORT_INSTALL_RESULT prima dell'invio MASS
-            // cosi' un esito immediato non viene mai perso.
             bufferedInstallResult = nil
             isAwaitingInstallResult = true
 
             try await uploadMassParts(parts, onProgress: onProgress)
             phase = .verifyingWatchface
-            log("Tutte le parti confermate; attesa verifica finale del Band...")
+            log("All parts acknowledged; awaiting final verification from band...")
 
             let resultEnvelope = try await awaitInstallResult(timeoutSeconds: max(30.0, patience * 12.0))
             isAwaitingInstallResult = false
             bufferedInstallResult = nil
             guard let watchFaceData = resultEnvelope.watchFace else {
-                throw SessionError.protocolError("REPORT_INSTALL_RESULT privo di payload watchFace")
+                throw SessionError.protocolError(BandKitL10n.string("REPORT_INSTALL_RESULT missing watchFace payload"))
             }
             let result = try WearMessages.parseWatchfaceInstallResult(watchFaceData: watchFaceData)
-            log("Esito installazione: id=\(result.id), code=\(result.rawCode) (\(result.code.displayName))")
+            log("Install result: id=\(result.id), code=\(result.rawCode) (\(result.code.displayName))")
+
+            if !result.id.isEmpty && result.id != fileInfo.id {
+                log("Install result ID mismatch: expected=\(fileInfo.id), got=\(result.id)")
+            }
 
             guard result.code == .installSuccess || result.code == .installUsed else {
                 throw SessionError.installFailed(result.code, result.rawCode)
@@ -141,21 +162,23 @@ extension XiaomiSession {
             if result.code == .installSuccess {
                 phase = .activatingWatchface
                 let activated = try await setWatchfaceInternal(id: fileInfo.id)
-                log("Attivazione watchface \(fileInfo.id): \(activated ? "ok" : "non confermata")")
+                log("Watchface activation \(fileInfo.id): \(activated ? "ok" : "unconfirmed")")
             }
 
-            let updatedList = (try? await fetchWatchfaceListInternal()) ?? installed
+            let updatedList: [InstalledWatchface]
+            do {
+                updatedList = try await fetchWatchfaceListInternal()
+            } catch {
+                log("Watchface list refresh after install failed: \(error.localizedDescription)")
+                updatedList = installed
+            }
             lastInstalledWatchfaces = updatedList
             phase = .authenticated
             return updatedList
         } catch {
-            if let waiter = watchfaceInstallResultWaiter {
-                watchfaceInstallResultWaiter = nil
-                waiter.timeoutTask?.cancel()
-                waiter.continuation.resume(throwing: error)
-            }
+            resolveWaiter(&watchfaceInstallResultWaiter, with: .failure(error))
             phase = .failed(error.localizedDescription)
-            log("Installazione watchface fallita: \(error.localizedDescription)")
+            log("Watchface installation failed: \(error.localizedDescription)")
             throw error
         }
     }
@@ -174,7 +197,7 @@ extension XiaomiSession {
                 guard !Task.isCancelled else { return }
                 self?.failPacketWaiterIfMatching(
                     id: waiterID,
-                    error: SessionError.timeout("esito installazione watchface")
+                    error: SessionError.timeout(BandKitL10n.string("watchface install result"))
                 )
             }
             watchfaceInstallResultWaiter = PendingWaiter(
@@ -189,8 +212,6 @@ extension XiaomiSession {
         _ parts: [Data],
         onProgress: ((WatchfaceUploadProgress) -> Void)?
     ) async throws {
-        // Su watchface grandi il Band puo' mettere in pausa gli ACK durante la scrittura su flash.
-        // Rispetta il sendTimeoutMs negoziato da L1 (10-15s) per l'intero trasferimento MASS.
         if patience >= 3.0 {
             let negotiatedSecs = Double(negotiatedSendTimeoutMs ?? 12_000) / 1000.0
             activePatienceOverride = max(patience, min(15.0, max(10.0, negotiatedSecs)))
@@ -198,6 +219,7 @@ extension XiaomiSession {
         defer { activePatienceOverride = nil }
 
         let total = parts.count
+        highestSentMassPart = 0
         var highestAcked = 0
         var lastShownPercent = -1
 
@@ -214,7 +236,7 @@ extension XiaomiSession {
                     self.phase = .uploadingWatchface(pct)
                     onProgress?(
                         WatchfaceUploadProgress(
-                            sentParts: max(highestAcked, partNumber),
+                            sentParts: max(self.highestSentMassPart, highestAcked),
                             totalParts: total,
                             ackedParts: highestAcked,
                             percent: pct
@@ -228,6 +250,7 @@ extension XiaomiSession {
             let partNumber = index + 1
             let l2 = L2Packet.encodePlain(channel: .mass, payload: part)
             try await sendDataFrame(l2Data: l2, partNumber: partNumber)
+            highestSentMassPart = partNumber
         }
 
         let drainTimeout = max(10.0, effectivePatience * Double(maxRetries + 2))
@@ -247,8 +270,11 @@ extension XiaomiSession {
                 return ack
             }
             if (ack.status == .duplicated || ack.status == .downgrade), allowDuplicateRemoval, attempt == 1 {
-                log("Prepare status=\(ack.rawStatus), rimozione vecchia watchface \(fileInfo.id) e nuovo tentativo")
-                _ = try await removeWatchfaceInternal(id: fileInfo.id)
+                log("Prepare status=\(ack.rawStatus), removing old watchface \(fileInfo.id) and retrying")
+                let removed = try await removeWatchfaceInternal(id: fileInfo.id)
+                if !removed {
+                    log("Duplicate removal for \(fileInfo.id) was not confirmed before retry")
+                }
                 continue
             }
             throw SessionError.prepareRejected(ack.status, ack.rawStatus)
@@ -266,15 +292,15 @@ extension XiaomiSession {
             versionCode: UInt64(fileInfo.versionCode)
         )
         let l2 = try L2Packet.encodeEncrypted(channel: .pb, payload: plain, key: keys.encKey)
-        log("Invio PREPARE_INSTALL_WATCH_FACE (type=4, id=4)")
+        log("Sending PREPARE_INSTALL_WATCH_FACE (type=4, id=4)")
         let reply = try await sendAndAwaitPacket(
             l2Data: l2,
-            step: "risposta PREPARE_INSTALL_WATCH_FACE",
+            step: BandKitL10n.string("PREPARE_INSTALL_WATCH_FACE response"),
             timeoutSeconds: max(15.0, patience * 4.0),
             assign: { self.watchfacePrepareWaiter = $0 }
         )
         guard let wfData = reply.watchFace else {
-            throw SessionError.protocolError("risposta PREPARE_INSTALL_WATCH_FACE senza payload")
+            throw SessionError.protocolError(BandKitL10n.string("PREPARE_INSTALL_WATCH_FACE response missing payload"))
         }
         return try WearMessages.parseWatchfacePrepareAck(watchFaceData: wfData)
     }
@@ -288,15 +314,15 @@ extension XiaomiSession {
             fileLength: fileInfo.fileSize
         )
         let l2 = try L2Packet.encodeEncrypted(channel: .pb, payload: plain, key: keys.encKey)
-        log("Invio MASS PREPARE (type=22, id=0, data_type=16)")
+        log("Sending MASS PREPARE (type=22, id=0, data_type=16)")
         let reply = try await sendAndAwaitPacket(
             l2Data: l2,
-            step: "risposta MASS PREPARE",
+            step: BandKitL10n.string("MASS PREPARE response"),
             timeoutSeconds: max(15.0, patience * 4.0),
             assign: { self.massPrepareWaiter = $0 }
         )
         guard let massData = reply.mass else {
-            throw SessionError.protocolError("risposta MASS PREPARE senza payload")
+            throw SessionError.protocolError(BandKitL10n.string("MASS PREPARE response missing payload"))
         }
         return try WearMessages.parseMassPrepareAck(massData: massData)
     }
@@ -307,17 +333,17 @@ extension XiaomiSession {
         }
         let plain = WearMessages.buildGetWatchfaceList()
         let l2 = try L2Packet.encodeEncrypted(channel: .pb, payload: plain, key: keys.encKey)
-        log("Richiesta lista quadranti (type=4, id=0)")
+        log("Requesting watchface list (type=4, id=0)")
         let reply = try await sendAndAwaitPacket(
             l2Data: l2,
-            step: "lista quadranti",
+            step: BandKitL10n.string("watchface list"),
             assign: { self.watchfaceListWaiter = $0 }
         )
         guard let wfData = reply.watchFace else {
-            throw SessionError.protocolError("risposta GET_INSTALLED_LIST senza payload")
+            throw SessionError.protocolError(BandKitL10n.string("GET_INSTALLED_LIST response missing payload"))
         }
         let faces = try WearMessages.parseWatchfaceList(watchFaceData: wfData)
-        log("Lista quadranti ricevuta: \(faces.count) elementi")
+        log("Watchface list received: \(faces.count) item(s)")
         return faces
     }
 
@@ -327,13 +353,15 @@ extension XiaomiSession {
         }
         let plain = WearMessages.buildSetWatchface(id: id)
         let l2 = try L2Packet.encodeEncrypted(channel: .pb, payload: plain, key: keys.encKey)
-        log("Attivazione quadrante \(id) (type=4, id=1)")
+        log("Activating watchface \(id) (type=4, id=1)")
         let reply = try await sendAndAwaitPacket(
             l2Data: l2,
-            step: "attivazione quadrante",
+            step: BandKitL10n.string("watchface activation"),
             assign: { self.watchfaceSetWaiter = $0 }
         )
-        guard let wfData = reply.watchFace else { return false }
+        guard let wfData = reply.watchFace else {
+            throw SessionError.protocolError(BandKitL10n.string("SET_WATCH_FACE response missing payload"))
+        }
         return try WearMessages.parseWatchfaceSuccess(watchFaceData: wfData)
     }
 
@@ -343,13 +371,15 @@ extension XiaomiSession {
         }
         let plain = WearMessages.buildRemoveWatchface(id: id)
         let l2 = try L2Packet.encodeEncrypted(channel: .pb, payload: plain, key: keys.encKey)
-        log("Rimozione quadrante \(id) (type=4, id=2)")
+        log("Removing watchface \(id) (type=4, id=2)")
         let reply = try await sendAndAwaitPacket(
             l2Data: l2,
-            step: "rimozione quadrante",
+            step: BandKitL10n.string("watchface removal"),
             assign: { self.watchfaceRemoveWaiter = $0 }
         )
-        guard let wfData = reply.watchFace else { return false }
+        guard let wfData = reply.watchFace else {
+            throw SessionError.protocolError(BandKitL10n.string("REMOVE_WATCH_FACE response missing payload"))
+        }
         return try WearMessages.parseWatchfaceSuccess(watchFaceData: wfData)
     }
 

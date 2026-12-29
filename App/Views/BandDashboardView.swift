@@ -62,18 +62,19 @@ struct BandDashboardView: View {
                 HStack(spacing: 14) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(viewModel.bluetooth.isConnected ? Color.green.opacity(0.16) : Color.secondary.opacity(0.12))
+                            .fill(viewModel.bluetooth.isConnected ? SemanticTone.green.color.opacity(0.16) : Color.secondary.opacity(0.12))
                             .frame(width: 52, height: 64)
                         Image(systemName: "applewatch")
                             .font(.title2.weight(.semibold))
-                            .foregroundColor(viewModel.bluetooth.isConnected ? .green : .secondary)
+                            .foregroundColor(viewModel.bluetooth.isConnected ? SemanticTone.green.color : .secondary)
                     }
+                    .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(viewModel.bluetooth.connectedDeviceName ?? "Xiaomi Smart Band 11")
+                        Text(verbatim: viewModel.bluetooth.connectedDeviceName ?? "Xiaomi Smart Band 11")
                             .font(.headline)
                         StatusPill(
                             text: viewModel.isAuthenticated ? "CONNECTED" : (viewModel.bluetooth.isConnected ? "LINKED" : "DISCONNECTED"),
-                            color: viewModel.isAuthenticated ? .green : (viewModel.bluetooth.isConnected ? .blue : .secondary)
+                            color: viewModel.isAuthenticated ? SemanticTone.green.color : (viewModel.bluetooth.isConnected ? SemanticTone.blue.color : SemanticTone.secondary.color)
                         )
                         Text(viewModel.sessionPhase.displayName)
                             .font(.caption)
@@ -87,28 +88,35 @@ struct BandDashboardView: View {
                         HStack {
                             Label("Battery", systemImage: batteryIcon(level: battery.capacity, status: battery.chargeStatus))
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(battery.capacity < 20 ? .red : .green)
+                                .foregroundColor(battery.capacity < 20 ? SemanticTone.red.color : SemanticTone.green.color)
                             Spacer()
                             Text("\(battery.capacity)% · \(battery.chargeStatus.displayName)")
                                 .font(.caption.monospaced().weight(.semibold))
                         }
                         ProgressView(value: Double(battery.capacity), total: 100.0)
-                            .tint(battery.capacity < 20 ? .red : .green)
+                            .tint(battery.capacity < 20 ? SemanticTone.red.color : SemanticTone.green.color)
+                            .accessibilityLabel("Battery level")
+                            .accessibilityValue("\(battery.capacity)%")
                     }
                 }
 
                 if let info = viewModel.deviceInfo {
                     HStack(spacing: 8) {
-                        StatusPill(text: info.model, color: .blue)
-                        StatusPill(text: "FW \(info.firmwareVersion)", color: .indigo)
+                        StatusPill(text: info.model, color: SemanticTone.blue.color, verbatim: true)
+                        StatusPill(text: "FW \(info.firmwareVersion)", color: SemanticTone.indigo.color, verbatim: true)
                         Spacer()
-                        Button("Refresh") {
+                        Button {
                             Haptics.light()
                             viewModel.refreshBattery()
+                        } label: {
+                            Text("Refresh")
+                                .frame(minHeight: 30)
                         }
                         .font(.caption)
                         .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
                         .disabled(viewModel.isBusy)
+                        .accessibilityLabel("Refresh battery and device info")
                     }
                 }
 
@@ -125,7 +133,7 @@ struct BandDashboardView: View {
                 systemImage: "exclamationmark.triangle.fill"
             )
             .font(.caption)
-            .foregroundColor(.orange)
+            .foregroundColor(SemanticTone.orange.color)
         }
     }
 
@@ -134,7 +142,7 @@ struct BandDashboardView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("Auth Key not configured yet", systemImage: "key.fill")
                     .font(.subheadline.bold())
-                    .foregroundColor(.orange)
+                    .foregroundColor(SemanticTone.orange.color)
                 Text("Enter your 32-character Auth Key in Settings to connect securely. It stays strictly inside your iPhone's encrypted Keychain.")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -147,6 +155,7 @@ struct BandDashboardView: View {
                         showAuthKeyGuide = true
                     }
                     .buttonStyle(.bordered)
+                    .accessibilityLabel("Open Auth Key guide")
                 }
             }
             .padding(.vertical, 4)
@@ -204,7 +213,7 @@ struct BandDashboardView: View {
                 Text(device.name).font(.headline)
                 Spacer()
                 if device.advertisesFE95 {
-                    StatusPill(text: "FE95", color: .blue)
+                    StatusPill(text: "FE95", color: SemanticTone.blue.color, verbatim: true)
                 }
                 if let rssi = device.rssi {
                     Text("\(rssi) dBm").font(.caption.monospaced()).foregroundColor(.secondary)
@@ -216,6 +225,7 @@ struct BandDashboardView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(viewModel.isBusy || !viewModel.hasSavedAuthKey)
+            .accessibilityLabel("Connect & Authenticate \(device.name)")
         }
         .padding(.vertical, 4)
     }
@@ -238,15 +248,16 @@ struct BandDashboardView: View {
                 )
             } else {
                 ForEach(viewModel.installedWatchfaces) { face in
+                    let faceLabel = face.name.isEmpty ? face.id : face.name
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Text(face.name.isEmpty ? face.id : face.name)
+                            Text(verbatim: faceLabel)
                                 .font(.subheadline.weight(.semibold))
                             Spacer()
                             if face.isCurrent {
-                                StatusPill(text: "ACTIVE", color: .green, icon: "checkmark")
+                                StatusPill(text: "ACTIVE", color: SemanticTone.green.color, icon: "checkmark")
                             } else if !face.canRemove {
-                                StatusPill(text: "SYSTEM", color: .secondary)
+                                StatusPill(text: "SYSTEM", color: SemanticTone.secondary.color)
                             }
                         }
                         Text("ID: \(face.id) · v\(face.versionCode)")
@@ -261,6 +272,7 @@ struct BandDashboardView: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .disabled(viewModel.isBusy)
+                                .accessibilityLabel("Activate \(faceLabel)")
 
                                 if face.canRemove {
                                     Button("Remove", role: .destructive) {
@@ -268,6 +280,7 @@ struct BandDashboardView: View {
                                     }
                                     .buttonStyle(.bordered)
                                     .disabled(viewModel.isBusy)
+                                    .accessibilityLabel("Remove \(faceLabel)")
                                 }
                             }
                         }
@@ -291,12 +304,14 @@ struct BandDashboardView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(viewModel.selectedWatchfaceName ?? info.title).font(.headline)
                     HStack(spacing: 6) {
-                        StatusPill(text: "ID \(info.id)", color: .blue)
-                        StatusPill(text: String(format: "%.1f KB", Double(info.fileSize) / 1024.0), color: .secondary)
+                        StatusPill(text: "ID \(info.id)", color: SemanticTone.blue.color, verbatim: true)
+                        StatusPill(text: String(format: "%.1f KB", Double(info.fileSize) / 1024.0), color: SemanticTone.secondary.color, verbatim: true)
                     }
                 }
                 if let progress = viewModel.uploadProgress {
                     ProgressView(value: Double(progress.percent), total: 100.0)
+                        .accessibilityLabel("Upload progress")
+                        .accessibilityValue("\(progress.percent)%")
                 }
                 Button("Install on Band") {
                     Haptics.light()

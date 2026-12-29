@@ -88,10 +88,18 @@ public struct SanitizedLogEntry: Identifiable, Equatable, Sendable {
     public let timestamp: Date
     public let message: String
 
+    private static let hexSecretRegex = try? NSRegularExpression(pattern: #"\b[0-9a-fA-F]{32,}\b"#)
+
     public init(id: UUID = UUID(), timestamp: Date = Date(), message: String) {
         self.id = id
         self.timestamp = timestamp
-        self.message = message
+        self.message = Self.scrub(message)
+    }
+
+    private static func scrub(_ raw: String) -> String {
+        guard let regex = hexSecretRegex else { return raw }
+        let range = NSRange(raw.startIndex..., in: raw)
+        return regex.stringByReplacingMatches(in: raw, range: range, withTemplate: "<redacted-hex>")
     }
 }
 

@@ -1,6 +1,5 @@
 import BandKit
 import SwiftUI
-import UIKit
 import UniformTypeIdentifiers
 
 struct HomeView: View {
@@ -47,13 +46,16 @@ struct HomeView: View {
                     onOpenBand()
                 } label: {
                     HStack(spacing: 5) {
-                        Circle()
-                            .fill(viewModel.isAuthenticated ? Color.green : (viewModel.bluetooth.isConnected ? Color.blue : Color.secondary.opacity(0.5)))
-                            .frame(width: 8, height: 8)
+                        Image(systemName: viewModel.isAuthenticated ? "checkmark.circle.fill" : (viewModel.bluetooth.isConnected ? "dot.radiowaves.left.and.right" : "circle.dotted"))
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(viewModel.isAuthenticated ? SemanticTone.green.color : (viewModel.bluetooth.isConnected ? SemanticTone.blue.color : .secondary))
+                            .accessibilityHidden(true)
                         Text(viewModel.isAuthenticated ? "Connected" : "Band")
                             .font(.subheadline.weight(.medium))
                     }
                 }
+                .accessibilityLabel("Band connection status")
+                .accessibilityValue(viewModel.isAuthenticated ? Text("Connected") : (viewModel.bluetooth.isConnected ? Text("Linked") : Text("Disconnected")))
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
@@ -133,7 +135,8 @@ struct HomeView: View {
     private func libraryWarningBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundColor(.orange)
+                .foregroundColor(SemanticTone.orange.color)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Design library protected")
                     .font(.caption.weight(.bold))
@@ -159,6 +162,7 @@ struct HomeView: View {
         HStack(spacing: 10) {
             Image(systemName: "info.circle.fill")
                 .foregroundColor(.accentColor)
+                .accessibilityHidden(true)
             Text(message)
                 .font(.footnote)
                 .foregroundColor(.primary)
@@ -182,7 +186,7 @@ struct HomeView: View {
             LazyVGrid(columns: actionColumns, spacing: 12) {
                 HomeQuickActionTile(
                     icon: "paintbrush.pointed.fill",
-                    tint: .cyan,
+                    tint: SemanticTone.cyan.color,
                     title: "Create watchface",
                     subtitle: "Full 212×520 studio"
                 ) {
@@ -191,7 +195,7 @@ struct HomeView: View {
                 }
                 HomeQuickActionTile(
                     icon: "doc.badge.plus",
-                    tint: .blue,
+                    tint: SemanticTone.blue.color,
                     title: "Import .bin",
                     subtitle: "Load existing file"
                 ) {
@@ -200,7 +204,7 @@ struct HomeView: View {
                 }
                 HomeQuickActionTile(
                     icon: "bookmark.fill",
-                    tint: .indigo,
+                    tint: SemanticTone.indigo.color,
                     title: "My Designs",
                     subtitle: "Reopen & manage",
                     badgeText: "\(viewModel.savedDesigns.count)"
@@ -210,7 +214,7 @@ struct HomeView: View {
                 }
                 HomeQuickActionTile(
                     icon: viewModel.hasSavedAuthKey ? "applewatch" : "questionmark.circle.fill",
-                    tint: viewModel.isAuthenticated ? .green : .orange,
+                    tint: viewModel.isAuthenticated ? SemanticTone.green.color : SemanticTone.orange.color,
                     title: viewModel.hasSavedAuthKey ? "My Band" : "Auth Key Guide",
                     subtitle: viewModel.hasSavedAuthKey ? (viewModel.isAuthenticated ? "Manage watchfaces" : "Connect via BLE") : "Step-by-step setup",
                     badgeText: viewModel.installedWatchfaces.isEmpty ? nil : "\(viewModel.installedWatchfaces.count)"
@@ -249,13 +253,14 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 sectionTitle("Your designs")
-                StatusPill(text: "\(viewModel.savedDesigns.count)", color: .indigo)
+                StatusPill(text: "\(viewModel.savedDesigns.count)", color: SemanticTone.indigo.color, verbatim: true)
                 Spacer()
                 if !viewModel.savedDesigns.isEmpty {
                     Button("See all") {
                         showLibrarySheet = true
                     }
                     .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44)
                 }
             }
 
@@ -347,23 +352,24 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("Overview & info")
             HStack(spacing: 10) {
-                HomeStatPill(value: "\(viewModel.savedDesigns.count)", label: "Saved designs", icon: "square.grid.2x2.fill", color: .indigo)
+                HomeStatPill(value: "\(viewModel.savedDesigns.count)", label: "Saved designs", icon: "square.grid.2x2.fill", color: SemanticTone.indigo.color)
                 HomeStatPill(
                     value: viewModel.installedWatchfaces.isEmpty ? "—" : "\(viewModel.installedWatchfaces.count)",
                     label: "On band",
                     icon: "applewatch",
-                    color: .green
+                    color: SemanticTone.green.color,
+                    accessibilityValue: viewModel.installedWatchfaces.isEmpty ? Text("Not connected") : nil
                 )
-                HomeStatPill(value: "100%", label: "Local", icon: "lock.shield.fill", color: .cyan)
+                HomeStatPill(value: "100%", label: "Local", icon: "lock.shield.fill", color: SemanticTone.cyan.color)
             }
 
             VStack(alignment: .leading, spacing: 12) {
                 if let activeName = viewModel.activeBandWatchfaceName {
-                    infoRow(icon: "checkmark.seal.fill", color: .green, title: "Active watchface on band", detail: LocalizedStringKey(activeName))
+                    infoRow(icon: "checkmark.seal.fill", color: SemanticTone.green.color, title: "Active watchface on band", detailText: Text(verbatim: activeName))
                 }
-                infoRow(icon: "rectangle.portrait", color: .cyan, title: "Supported display", detail: "Xiaomi Smart Band 11 · 212×520 px (R=106 OLED)")
-                infoRow(icon: "exclamationmark.triangle.fill", color: .orange, title: "Before connecting", detail: "Force-close Mi Fitness: iOS does not allow two apps to share the BLE session.")
-                infoRow(icon: "hand.raised.fill", color: .blue, title: "Privacy guarantee", detail: "Zero external servers and no firmware/OTA commands. Your Auth Key stays strictly in the iOS Keychain.")
+                infoRow(icon: "rectangle.portrait", color: SemanticTone.cyan.color, title: "Supported display", detailText: Text("Xiaomi Smart Band 11 · 212×520 px (R=106 OLED)"))
+                infoRow(icon: "exclamationmark.triangle.fill", color: SemanticTone.orange.color, title: "Before connecting", detailText: Text("Force-close Mi Fitness: iOS does not allow two apps to share the BLE session."))
+                infoRow(icon: "hand.raised.fill", color: SemanticTone.blue.color, title: "Privacy guarantee", detailText: Text("Zero external servers and no firmware/OTA commands. Your Auth Key stays strictly in the iOS Keychain."))
             }
             .padding(16)
             .background(
@@ -381,19 +387,21 @@ struct HomeView: View {
         Text(text)
             .font(.title3.weight(.bold))
             .foregroundColor(.primary)
+            .accessibilityAddTraits(.isHeader)
     }
 
-    private func infoRow(icon: String, color: Color, title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
+    private func infoRow(icon: String, color: Color, title: LocalizedStringKey, detailText: Text) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(color)
                 .frame(width: 22)
                 .padding(.top, 2)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                Text(detail)
+                detailText
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

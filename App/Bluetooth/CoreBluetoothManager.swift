@@ -88,12 +88,21 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
 
     private var scanStopTask: Task<Void, Never>?
     private var connectContinuation: CheckedContinuation<Void, Error>?
+    private var connectWaiterID: UUID?
     private var connectTimeoutTask: Task<Void, Never>?
     private var serviceDiscoveryContinuation: CheckedContinuation<Void, Error>?
+    private var serviceDiscoveryWaiterID: UUID?
+    private var serviceDiscoveryTimeoutTask: Task<Void, Never>?
     private var pendingCharServices = Set<CBUUID>()
     private var charDiscoveryContinuation: CheckedContinuation<Void, Error>?
+    private var charDiscoveryWaiterID: UUID?
+    private var charDiscoveryTimeoutTask: Task<Void, Never>?
     private var notifyContinuation: CheckedContinuation<Void, Error>?
+    private var notifyWaiterID: UUID?
+    private var notifyTimeoutTask: Task<Void, Never>?
     private var probeContinuation: CheckedContinuation<Void, Never>?
+    private var probeWaiterID: UUID?
+    private var probeTimeoutTask: Task<Void, Never>?
 
     override init() {
         super.init()
@@ -102,29 +111,27 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
 
     func refreshDevices() {
         guard central.state == .poweredOn else {
-            log("Bluetooth non pronto (stato=\(central.state.rawValue))")
+            log("Bluetooth not ready (state=\(central.state.rawValue))")
             return
         }
 
         stopScan()
         discoveredDevices.removeAll()
 
-        // Su iOS, un Band gia' connesso al sistema potrebbe non fare advertising:
-        // recuperalo esplicitamente per servizio FE95 (come AstroBox stdimp.rs:378-381).
         let fe95 = CBUUID(string: XiaomiConstants.xiaomiServiceShortUUID)
         let systemConnected = central.retrieveConnectedPeripherals(withServices: [fe95])
         for peripheral in systemConnected {
             peripherals[peripheral.identifier] = peripheral
             upsertDevice(
                 id: peripheral.identifier,
-                name: peripheral.name ?? "Dispositivo FE95 connesso",
+                name: peripheral.name ?? "Connected FE95 Device",
                 rssi: nil,
                 isSystemConnected: true,
                 advertisesFE95: true
             )
         }
         if !systemConnected.isEmpty {
-            log("Trovati \(systemConnected.count) dispositivi FE95 gia' connessi a iOS")
+            log("Found \(systemConnected.count) FE95 device(s) already connected to iOS")
         }
 
         isScanning = true
@@ -132,7 +139,7 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
             withServices: nil,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
         )
-        log("Scansione BLE avviata (10 secondi)")
+        log("BLE scan started (10 seconds)")
 
         scanStopTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 10_000_000_000)
@@ -147,7 +154,7 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         if isScanning {
             central.stopScan()
             isScanning = false
-            log("Scansione BLE terminata")
+            log("BLE scan finished")
         }
     }
 
@@ -171,18 +178,18 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         probeCharacteristic = nil
         hasRequiredV2Characteristics = false
 
-        log("Connessione BLE a \(peripheral.name ?? deviceID.uuidString)...")
+        log("Connecting BLE to \(peripheral.name ?? "Xiaomi Band")...")
         try await waitForConnect(peripheral: peripheral, timeoutSeconds: 25)
         isConnected = true
-        connectedDeviceName = peripheral.name ?? deviceID.uuidString
-        log("Connessione link-layer stabilita")
+        connectedDeviceName = peripheral.name ?? "Xiaomi Band"
+        log("Link-layer connection established")
 
         try await discoverAllServices(peripheral: peripheral, timeoutSeconds: 20)
         try await discoverAllCharacteristics(peripheral: peripheral, timeoutSeconds: 20)
         resolveXiaomiCharacteristics(peripheral: peripheral)
 
         let totalChars = gattServices.reduce(0) { $0 + $1.characteristics.count }
-        log("Scansione GATT completata: \(gattServices.count) servizi, \(totalChars) caratteristiche")
+        log("GATT discovery complete: \(gattServices.count) services, \(totalChars) characteristics")
     }
 
     /// Abilita le notifiche su 005E ed esegue la lettura probe opzionale su 0050 per completare
@@ -199,36 +206,44 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
             throw BluetoothError.missingXiaomiV2Characteristics(found: fe95Chars)
         }
 
-        log("Attivazione notifiche su RX (\(rxChar.uuid.uuidString))...")
+        log("Enabling notifications on RX (\(rxChar.uuid.uuidString))...")
         try await enableNotifications(peripheral: peripheral, characteristic: rxChar, timeoutSeconds: 20)
-        log("Notifiche attive; maxWriteLength=\(maxWriteLength) byte")
+        log("Notifications enabled; maxWriteLength=\(maxWriteLength) bytes")
 
-        // Best-effort read su caratteristica "0050" come in AstroBox stdimp.rs:920-942.
         if let probeChar = probeCharacteristic, probeChar.properties.contains(.read) {
-            log("Lettura probe su \(probeChar.uuid.uuidString) per completare eventuale pairing iOS...")
+            log("Reading probe on \(probeChar.uuid.uuidString) to finish iOS pairing if needed...")
             await readProbeBestEffort(peripheral: peripheral, characteristic: probeChar, timeoutSeconds: 15)
-            log("Probe completato")
+            log("Probe complete")
         }
     }
 
     func disconnect() {
-        connectTimeoutTask?.cancel()
-        connectTimeoutTask = nil
+        resetConnectionAndFailWaiters(error: BluetoothError.disconnected, cancelPeripheral: true)
+    }
+
+    private func resetConnectionAndFailWaiters(error: Error, cancelPeripheral: Bool) {
+        connectTimeoutTask?.cancel(); connectTimeoutTask = nil; connectWaiterID = nil
+        serviceDiscoveryTimeoutTask?.cancel(); serviceDiscoveryTimeoutTask = nil; serviceDiscoveryWaiterID = nil
+        charDiscoveryTimeoutTask?.cancel(); charDiscoveryTimeoutTask = nil; charDiscoveryWaiterID = nil
+        notifyTimeoutTask?.cancel(); notifyTimeoutTask = nil; notifyWaiterID = nil
+        probeTimeoutTask?.cancel(); probeTimeoutTask = nil; probeWaiterID = nil
+        pendingCharServices.removeAll()
+
         if let cont = connectContinuation {
             connectContinuation = nil
-            cont.resume(throwing: BluetoothError.disconnected)
+            cont.resume(throwing: error)
         }
         if let cont = serviceDiscoveryContinuation {
             serviceDiscoveryContinuation = nil
-            cont.resume(throwing: BluetoothError.disconnected)
+            cont.resume(throwing: error)
         }
         if let cont = charDiscoveryContinuation {
             charDiscoveryContinuation = nil
-            cont.resume(throwing: BluetoothError.disconnected)
+            cont.resume(throwing: error)
         }
         if let cont = notifyContinuation {
             notifyContinuation = nil
-            cont.resume(throwing: BluetoothError.disconnected)
+            cont.resume(throwing: error)
         }
         if let cont = probeContinuation {
             probeContinuation = nil
@@ -243,7 +258,8 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         isConnected = false
         connectedDeviceName = nil
         hasRequiredV2Characteristics = false
-        if let peripheralToCancel {
+        gattServices.removeAll()
+        if cancelPeripheral, let peripheralToCancel {
             central.cancelPeripheralConnection(peripheralToCancel)
         }
     }
@@ -257,13 +273,22 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
             txChar.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
 
         for chunk in chunks {
-            guard isConnected, let current = activePeripheral else {
+            guard isConnected,
+                  let current = activePeripheral,
+                  current === peripheral,
+                  let currentTx = txCharacteristic,
+                  currentTx === txChar else {
                 throw BluetoothError.disconnected
             }
             if writeType == .withoutResponse {
-                // Guardia backpressure CoreBluetooth (AstroBox stdimp.rs:788-825):
-                // polling a intervalli di 80ms fino a 8s nel caso iOS perda il callback ready.
                 try await waitUntilReadyToWriteWithoutResponse(peripheral: current, budgetSeconds: 8.0)
+                guard isConnected,
+                      let stillCurrent = activePeripheral,
+                      stillCurrent === peripheral,
+                      let stillTx = txCharacteristic,
+                      stillTx === txChar else {
+                    throw BluetoothError.disconnected
+                }
             }
             current.writeValue(chunk, for: txChar, type: writeType)
         }
@@ -272,13 +297,18 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
     // MARK: - Async CoreBluetooth Helpers
 
     private func waitForConnect(peripheral: CBPeripheral, timeoutSeconds: TimeInterval) async throws {
+        let waiterID = UUID()
         try await withCheckedThrowingContinuation { continuation in
+            connectWaiterID = waiterID
             connectContinuation = continuation
+            connectTimeoutTask?.cancel()
             connectTimeoutTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
-                guard !Task.isCancelled else { return }
-                guard let self, let cont = self.connectContinuation else { return }
+                guard !Task.isCancelled, let self, self.connectWaiterID == waiterID,
+                      let cont = self.connectContinuation else { return }
                 self.connectContinuation = nil
+                self.connectWaiterID = nil
+                self.connectTimeoutTask = nil
                 self.central.cancelPeripheralConnection(peripheral)
                 cont.resume(throwing: BluetoothError.connectTimeout)
             }
@@ -287,12 +317,18 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
     }
 
     private func discoverAllServices(peripheral: CBPeripheral, timeoutSeconds: TimeInterval) async throws {
+        let waiterID = UUID()
         try await withCheckedThrowingContinuation { continuation in
+            serviceDiscoveryWaiterID = waiterID
             serviceDiscoveryContinuation = continuation
-            Task { @MainActor [weak self] in
+            serviceDiscoveryTimeoutTask?.cancel()
+            serviceDiscoveryTimeoutTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
-                guard let self, let cont = self.serviceDiscoveryContinuation else { return }
+                guard !Task.isCancelled, let self, self.serviceDiscoveryWaiterID == waiterID,
+                      let cont = self.serviceDiscoveryContinuation else { return }
                 self.serviceDiscoveryContinuation = nil
+                self.serviceDiscoveryWaiterID = nil
+                self.serviceDiscoveryTimeoutTask = nil
                 cont.resume(throwing: BluetoothError.discoveryTimeout)
             }
             peripheral.discoverServices(nil)
@@ -303,13 +339,19 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         let services = peripheral.services ?? []
         guard !services.isEmpty else { return }
         pendingCharServices = Set(services.map(\.uuid))
+        let waiterID = UUID()
 
         try await withCheckedThrowingContinuation { continuation in
+            charDiscoveryWaiterID = waiterID
             charDiscoveryContinuation = continuation
-            Task { @MainActor [weak self] in
+            charDiscoveryTimeoutTask?.cancel()
+            charDiscoveryTimeoutTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
-                guard let self, let cont = self.charDiscoveryContinuation else { return }
+                guard !Task.isCancelled, let self, self.charDiscoveryWaiterID == waiterID,
+                      let cont = self.charDiscoveryContinuation else { return }
                 self.charDiscoveryContinuation = nil
+                self.charDiscoveryWaiterID = nil
+                self.charDiscoveryTimeoutTask = nil
                 self.pendingCharServices.removeAll()
                 cont.resume(throwing: BluetoothError.discoveryTimeout)
             }
@@ -324,12 +366,18 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         characteristic: CBCharacteristic,
         timeoutSeconds: TimeInterval
     ) async throws {
+        let waiterID = UUID()
         try await withCheckedThrowingContinuation { continuation in
+            notifyWaiterID = waiterID
             notifyContinuation = continuation
-            Task { @MainActor [weak self] in
+            notifyTimeoutTask?.cancel()
+            notifyTimeoutTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
-                guard let self, let cont = self.notifyContinuation else { return }
+                guard !Task.isCancelled, let self, self.notifyWaiterID == waiterID,
+                      let cont = self.notifyContinuation else { return }
                 self.notifyContinuation = nil
+                self.notifyWaiterID = nil
+                self.notifyTimeoutTask = nil
                 cont.resume(throwing: BluetoothError.notifyTimeout)
             }
             peripheral.setNotifyValue(true, for: characteristic)
@@ -341,13 +389,19 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         characteristic: CBCharacteristic,
         timeoutSeconds: TimeInterval
     ) async {
+        let waiterID = UUID()
         await withCheckedContinuation { continuation in
+            probeWaiterID = waiterID
             probeContinuation = continuation
-            Task { @MainActor [weak self] in
+            probeTimeoutTask?.cancel()
+            probeTimeoutTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
-                guard let self, let cont = self.probeContinuation else { return }
+                guard !Task.isCancelled, let self, self.probeWaiterID == waiterID,
+                      let cont = self.probeContinuation else { return }
                 self.probeContinuation = nil
-                self.log("Timeout lettura probe 0050 (si prosegue comunque)")
+                self.probeWaiterID = nil
+                self.probeTimeoutTask = nil
+                self.log("Probe 0050 read timed out (continuing)")
                 cont.resume()
             }
             peripheral.readValue(for: characteristic)
@@ -358,10 +412,11 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
         peripheral: CBPeripheral,
         budgetSeconds: TimeInterval
     ) async throws {
-        let deadline = Date().addingTimeInterval(budgetSeconds)
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .milliseconds(Int(budgetSeconds * 1000)))
         while !peripheral.canSendWriteWithoutResponse {
             guard isConnected else { throw BluetoothError.disconnected }
-            if Date() >= deadline {
+            if clock.now >= deadline {
                 throw BluetoothError.writeTimeout
             }
             try await Task.sleep(nanoseconds: 80_000_000)
@@ -462,9 +517,9 @@ final class CoreBluetoothManager: NSObject, ObservableObject, BLETransport {
 extension CoreBluetoothManager: CBCentralManagerDelegate {
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
         let state = central.state
-        Task { @MainActor [weak self] in
-            self?.bluetoothState = state
-            self?.log("Stato Bluetooth: \(state.rawValue)")
+        MainActor.assumeIsolated {
+            self.bluetoothState = state
+            self.log("Bluetooth state: \(state.rawValue)")
         }
     }
 
@@ -476,15 +531,14 @@ extension CoreBluetoothManager: CBCentralManagerDelegate {
     ) {
         let advertisedName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String)
             ?? peripheral.name
-            ?? "Senza nome"
+            ?? "Unnamed"
         let serviceUUIDs = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID]) ?? []
         let hasFE95 = serviceUUIDs.contains {
             XiaomiConstants.uuidMatchesKeyword($0.uuidString, keyword: XiaomiConstants.xiaomiServiceShortUUID)
         }
         let rssiValue = RSSI.intValue == 127 ? nil : RSSI.intValue
 
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        MainActor.assumeIsolated {
             self.peripherals[peripheral.identifier] = peripheral
             self.upsertDevice(
                 id: peripheral.identifier,
@@ -497,10 +551,12 @@ extension CoreBluetoothManager: CBCentralManagerDelegate {
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        MainActor.assumeIsolated {
+            guard self.activePeripheral?.identifier == peripheral.identifier else { return }
             self.connectTimeoutTask?.cancel()
             self.connectTimeoutTask = nil
+            self.connectWaiterID = nil
+            self.isConnected = true
             if let cont = self.connectContinuation {
                 self.connectContinuation = nil
                 cont.resume()
@@ -513,10 +569,11 @@ extension CoreBluetoothManager: CBCentralManagerDelegate {
         didFailToConnect peripheral: CBPeripheral,
         error: Error?
     ) {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        MainActor.assumeIsolated {
+            guard self.activePeripheral?.identifier == peripheral.identifier else { return }
             self.connectTimeoutTask?.cancel()
             self.connectTimeoutTask = nil
+            self.connectWaiterID = nil
             if let cont = self.connectContinuation {
                 self.connectContinuation = nil
                 cont.resume(throwing: error ?? BluetoothError.disconnected)
@@ -529,19 +586,14 @@ extension CoreBluetoothManager: CBCentralManagerDelegate {
         didDisconnectPeripheral peripheral: CBPeripheral,
         error: Error?
     ) {
-        let detail = error?.localizedDescription ?? "disconnesso dal dispositivo"
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            // Ignora la notifica didDisconnectPeripheral tardiva di una cancellazione intenzionale
-            // mentre stiamo gia' aprendo una nuova connessione verso lo stesso UUID.
-            let wasActive = self.isConnected && self.activePeripheral?.identifier == peripheral.identifier
-            if wasActive {
-                self.isConnected = false
-                self.connectedDeviceName = nil
-                self.rxCharacteristic = nil
-                self.txCharacteristic = nil
-                self.probeCharacteristic = nil
-                self.hasRequiredV2Characteristics = false
+        let detail = error?.localizedDescription ?? "disconnected by device"
+        MainActor.assumeIsolated {
+            guard self.activePeripheral?.identifier == peripheral.identifier else { return }
+            let hadActiveLink = self.isConnected || self.connectContinuation != nil
+                || self.serviceDiscoveryContinuation != nil || self.charDiscoveryContinuation != nil
+                || self.notifyContinuation != nil || self.probeContinuation != nil
+            self.resetConnectionAndFailWaiters(error: BluetoothError.disconnected, cancelPeripheral: false)
+            if hadActiveLink {
                 self.onUnexpectedDisconnect?(detail)
             }
         }
@@ -552,8 +604,12 @@ extension CoreBluetoothManager: CBCentralManagerDelegate {
 
 extension CoreBluetoothManager: CBPeripheralDelegate {
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        Task { @MainActor [weak self] in
-            guard let self, let cont = self.serviceDiscoveryContinuation else { return }
+        MainActor.assumeIsolated {
+            guard self.activePeripheral?.identifier == peripheral.identifier else { return }
+            self.serviceDiscoveryTimeoutTask?.cancel()
+            self.serviceDiscoveryTimeoutTask = nil
+            self.serviceDiscoveryWaiterID = nil
+            guard let cont = self.serviceDiscoveryContinuation else { return }
             self.serviceDiscoveryContinuation = nil
             if let error {
                 cont.resume(throwing: error)
@@ -569,9 +625,12 @@ extension CoreBluetoothManager: CBPeripheralDelegate {
         error: Error?
     ) {
         let serviceUUID = service.uuid
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        MainActor.assumeIsolated {
+            guard self.activePeripheral?.identifier == peripheral.identifier else { return }
             if let error, let cont = self.charDiscoveryContinuation {
+                self.charDiscoveryTimeoutTask?.cancel()
+                self.charDiscoveryTimeoutTask = nil
+                self.charDiscoveryWaiterID = nil
                 self.charDiscoveryContinuation = nil
                 self.pendingCharServices.removeAll()
                 cont.resume(throwing: error)
@@ -579,6 +638,9 @@ extension CoreBluetoothManager: CBPeripheralDelegate {
             }
             self.pendingCharServices.remove(serviceUUID)
             if self.pendingCharServices.isEmpty, let cont = self.charDiscoveryContinuation {
+                self.charDiscoveryTimeoutTask?.cancel()
+                self.charDiscoveryTimeoutTask = nil
+                self.charDiscoveryWaiterID = nil
                 self.charDiscoveryContinuation = nil
                 cont.resume()
             }
@@ -590,11 +652,18 @@ extension CoreBluetoothManager: CBPeripheralDelegate {
         didUpdateNotificationStateFor characteristic: CBCharacteristic,
         error: Error?
     ) {
-        Task { @MainActor [weak self] in
-            guard let self, let cont = self.notifyContinuation else { return }
+        MainActor.assumeIsolated {
+            guard self.activePeripheral?.identifier == peripheral.identifier,
+                  characteristic.uuid == self.rxCharacteristic?.uuid else { return }
+            self.notifyTimeoutTask?.cancel()
+            self.notifyTimeoutTask = nil
+            self.notifyWaiterID = nil
+            guard let cont = self.notifyContinuation else { return }
             self.notifyContinuation = nil
             if let error {
                 cont.resume(throwing: error)
+            } else if !characteristic.isNotifying {
+                cont.resume(throwing: BluetoothError.notifyTimeout)
             } else {
                 cont.resume()
             }
@@ -608,18 +677,25 @@ extension CoreBluetoothManager: CBPeripheralDelegate {
     ) {
         let value = characteristic.value
         let uuid = characteristic.uuid
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        MainActor.assumeIsolated {
+            guard self.activePeripheral?.identifier == peripheral.identifier else { return }
             if let probe = self.probeCharacteristic, uuid == probe.uuid, let cont = self.probeContinuation {
+                self.probeTimeoutTask?.cancel()
+                self.probeTimeoutTask = nil
+                self.probeWaiterID = nil
                 self.probeContinuation = nil
                 if let error {
-                    self.log("Lettura probe fallita: \(error.localizedDescription)")
+                    self.log("Probe read failed: \(error.localizedDescription)")
                 }
                 cont.resume()
                 return
             }
-            if let rx = self.rxCharacteristic, uuid == rx.uuid, let value {
-                self.onReceiveBLEData?(value)
+            if let rx = self.rxCharacteristic, uuid == rx.uuid {
+                if let error {
+                    self.log("RX notification error: \(error.localizedDescription)")
+                } else if let value {
+                    self.onReceiveBLEData?(value)
+                }
             }
         }
     }

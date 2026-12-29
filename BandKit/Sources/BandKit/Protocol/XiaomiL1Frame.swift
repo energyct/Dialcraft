@@ -166,6 +166,7 @@ public struct L1Frame: Equatable, Sendable {
     }
 
     public func encode() -> Data {
+        precondition(payload.count <= Int(UInt16.max), "L1 payload exceeds UInt16 max length")
         let len = UInt16(payload.count)
         let crc = CRC16ARC.compute(payload)
         var out = Data(capacity: XiaomiConstants.l1HeaderLength + payload.count)
@@ -184,7 +185,12 @@ public struct L1Frame: Equatable, Sendable {
 
 /// Riassembla chunk BLE frammentati in frame L1 completi e validati via CRC-16/ARC.
 public struct L1StreamParser: Sendable {
+    public static let maxBufferBytes = 70_000
+    public static let maxPayloadLength = 40_960
+
     private var buffer: [UInt8] = []
+    public private(set) var droppedBytes = 0
+    public private(set) var crcErrorCount = 0
 
     public init() {}
 
@@ -193,42 +199,66 @@ public struct L1StreamParser: Sendable {
     }
 
     public mutating func append(_ chunk: Data) -> [L1Frame] {
+        if buffer.count + chunk.count > Self.maxBufferBytes {
+            droppedBytes += buffer.count
+            buffer.removeAll(keepingCapacity: false)
+            if chunk.count > Self.maxBufferBytes {
+                droppedBytes += chunk.count
+                return []
+            }
+        }
         buffer.append(contentsOf: chunk)
         var frames: [L1Frame] = []
+        var offset = 0
 
-        while buffer.count >= XiaomiConstants.l1HeaderLength {
-            guard buffer[0] == 0xA5, buffer[1] == 0xA5 else {
-                buffer.removeFirst()
+        while buffer.count - offset >= XiaomiConstants.l1HeaderLength {
+            guard buffer[offset] == 0xA5, buffer[offset + 1] == 0xA5 else {
+                offset += 1
+                droppedBytes += 1
                 continue
             }
 
-            let flagsAndType = buffer[2]
+            let flagsAndType = buffer[offset + 2]
             guard let type = L1PacketType(rawValue: flagsAndType & 0x0F) else {
-                buffer.removeFirst()
+                offset += 1
+                droppedBytes += 1
                 continue
             }
             let frx = (flagsAndType & 0x10) != 0
-            let seq = buffer[3]
-            let payloadLength = Int(buffer[4]) | (Int(buffer[5]) << 8)
-            let expectedCRC = UInt16(buffer[6]) | (UInt16(buffer[7]) << 8)
+            let seq = buffer[offset + 3]
+            let payloadLength = Int(buffer[offset + 4]) | (Int(buffer[offset + 5]) << 8)
+            guard payloadLength <= Self.maxPayloadLength else {
+                // False preamble with impossible length; skip 1 byte to resync.
+                offset += 1
+                droppedBytes += 1
+                continue
+            }
+            let expectedCRC = UInt16(buffer[offset + 6]) | (UInt16(buffer[offset + 7]) << 8)
             let totalLength = XiaomiConstants.l1HeaderLength + payloadLength
 
-            guard buffer.count >= totalLength else {
+            guard buffer.count - offset >= totalLength else {
                 break
             }
 
-            let payload = Data(buffer[XiaomiConstants.l1HeaderLength..<totalLength])
+            let payloadStart = offset + XiaomiConstants.l1HeaderLength
+            let payloadEnd = offset + totalLength
+            let payload = Data(buffer[payloadStart..<payloadEnd])
             let computedCRC = CRC16ARC.compute(payload)
             guard computedCRC == expectedCRC else {
-                // Scarta un byte e risincronizza sul prossimo preambolo 0xA5 0xA5.
-                buffer.removeFirst()
+                // Discard 1 byte and resync on the next 0xA5 0xA5 preamble.
+                crcErrorCount += 1
+                offset += 1
+                droppedBytes += 1
                 continue
             }
 
             frames.append(L1Frame(type: type, frx: frx, seq: seq, payload: payload))
-            buffer.removeFirst(totalLength)
+            offset = payloadEnd
         }
 
+        if offset > 0 {
+            buffer.removeFirst(offset)
+        }
         return frames
     }
 }

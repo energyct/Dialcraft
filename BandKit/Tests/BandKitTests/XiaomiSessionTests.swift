@@ -11,6 +11,7 @@ private final class MockBand11Transport: BLETransport {
     private let deviceRandom: Data
     private let dropFirstVerifyFrame: Bool
     private var droppedVerifyOnce = false
+    var sendPlaintextPostAuth = false
 
     private var rxParser = L1StreamParser()
     private var txSeq: UInt8 = 0
@@ -39,6 +40,10 @@ private final class MockBand11Transport: BLETransport {
         for frame in frames {
             handleFrameFromPhone(frame)
         }
+    }
+
+    func injectFrame(_ data: Data) {
+        emitToPhone(data)
     }
 
     private func emitToPhone(_ data: Data) {
@@ -141,7 +146,7 @@ private final class MockBand11Transport: BLETransport {
                     info.addString(field: 5, value: "band11")
                 }
             }
-            sendPB(reply.encodedData(), encrypted: true)
+            sendPB(reply.encodedData(), encrypted: !sendPlaintextPostAuth)
 
         case (2, 1):
             var reply = ProtoEncoder()
@@ -155,7 +160,7 @@ private final class MockBand11Transport: BLETransport {
                     }
                 }
             }
-            sendPB(reply.encodedData(), encrypted: true)
+            sendPB(reply.encodedData(), encrypted: !sendPlaintextPostAuth)
 
         default:
             break
@@ -244,5 +249,137 @@ final class XiaomiSessionTests: XCTestCase {
         let (info, battery) = try await session.start(authKey: authKey)
         XCTAssertEqual(info.model, "Xiaomi Smart Band 11")
         XCTAssertEqual(battery.capacity, 73)
+    }
+
+    func testUnsolicitedSessionConfigDoesNotMutateNegotiatedParams() async throws {
+        let authKey = try XCTUnwrap(XiaomiCrypto.parseAuthKey(hex: "00112233445566778899aabbccddeeff"))
+        let mock = MockBand11Transport(realAuthKey: authKey)
+        let session = XiaomiSession(
+            transport: mock,
+            patience: 1.0,
+            randomProvider: { count in Data(repeating: 0x55, count: count) }
+        )
+
+        _ = try await session.start(authKey: authKey, companionType: .ios)
+        let winBefore = session.effectiveWindow
+        let mpsBefore = session.negotiatedMPS
+
+        let unsolicited = L1SessionConfig(
+            opcode: L1SessionConfig.opcodeStartResponse,
+            version: (1, 0, 0),
+            maxPacketSize: 128,
+            txWin: 1,
+            sendTimeoutMs: 500
+        )
+        mock.injectFrame(L1Frame(type: .sessionConfig, seq: 0, payload: unsolicited.encode()).encode())
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(session.effectiveWindow, winBefore)
+        XCTAssertEqual(session.negotiatedMPS, mpsBefore)
+        XCTAssertEqual(session.phase, .authenticated)
+        let battery = try await session.refreshBattery()
+        XCTAssertEqual(battery.capacity, 73)
+    }
+
+    func testSessionConfigStopRequestResetsSessionToIdle() async throws {
+        let authKey = try XCTUnwrap(XiaomiCrypto.parseAuthKey(hex: "00112233445566778899aabbccddeeff"))
+        let mock = MockBand11Transport(realAuthKey: authKey)
+        let session = XiaomiSession(
+            transport: mock,
+            patience: 1.0,
+            randomProvider: { count in Data(repeating: 0x55, count: count) }
+        )
+
+        _ = try await session.start(authKey: authKey, companionType: .ios)
+        let stopCfg = L1SessionConfig(opcode: L1SessionConfig.opcodeStopRequest)
+        mock.injectFrame(L1Frame(type: .sessionConfig, seq: 0, payload: stopCfg.encode()).encode())
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(session.phase, .idle)
+        do {
+            _ = try await session.refreshBattery()
+            XCTFail("Expected notAuthenticated after stop request")
+        } catch let error as SessionError {
+            XCTAssertEqual(error, .notAuthenticated)
+        }
+    }
+
+    func testPlaintextPostAuthPBResponseIsRejected() async throws {
+        let authKey = try XCTUnwrap(XiaomiCrypto.parseAuthKey(hex: "00112233445566778899aabbccddeeff"))
+        let mock = MockBand11Transport(realAuthKey: authKey)
+        mock.sendPlaintextPostAuth = true
+
+        let session = XiaomiSession(
+            transport: mock,
+            patience: 0.4,
+            randomProvider: { count in Data(repeating: 0x55, count: count) }
+        )
+
+        do {
+            _ = try await session.start(authKey: authKey, companionType: .ios)
+            XCTFail("Expected timeout because plaintext post-auth PB must be rejected")
+        } catch let error as SessionError {
+            if case .timeout = error {
+                XCTAssertTrue(true)
+            } else {
+                XCTFail("Expected timeout, got \(error)")
+            }
+        }
+    }
+
+    func testSessionGuardErrors() async throws {
+        let authKey = try XCTUnwrap(XiaomiCrypto.parseAuthKey(hex: "00112233445566778899aabbccddeeff"))
+        let mock = MockBand11Transport(realAuthKey: authKey)
+        let session = XiaomiSession(transport: mock, patience: 0.5)
+
+        do {
+            _ = try await session.start(authKey: Data([1, 2]))
+            XCTFail("Expected invalidAuthKey")
+        } catch let error as SessionError {
+            XCTAssertEqual(error, .invalidAuthKey)
+        }
+
+        do {
+            _ = try await session.refreshBattery()
+            XCTFail("Expected notAuthenticated")
+        } catch let error as SessionError {
+            XCTAssertEqual(error, .notAuthenticated)
+        }
+
+        // Concurrent start should fail with alreadyInProgress
+        let slowSession = XiaomiSession(transport: mock, patience: 1.0)
+        let firstTask = Task { try await slowSession.start(authKey: authKey) }
+        await Task.yield()
+        do {
+            _ = try await slowSession.start(authKey: authKey)
+            XCTFail("Expected alreadyInProgress")
+        } catch let error as SessionError {
+            XCTAssertEqual(error, .alreadyInProgress)
+        }
+        _ = try? await firstTask.value
+    }
+
+    func testL1StreamParserBufferCapAndImpossibleLengthResync() {
+        var parser = L1StreamParser()
+        let garbage = Data(repeating: 0xFF, count: 75_000)
+        XCTAssertTrue(parser.append(garbage).isEmpty)
+        XCTAssertGreaterThan(parser.droppedBytes, 0)
+
+        // Frame header claiming impossible payloadLength (0xFFFF > 40960), followed by valid ACK frame
+        let badHeader = Data([0x5A, 0xA5, 0x30, 0x00, 0xFF, 0xFF, 0x00, 0x00])
+        let validAck = L1Frame(type: .ack, seq: 7).encode()
+        var stream = Data()
+        stream.append(badHeader)
+        stream.append(validAck)
+        let parsed = parser.append(stream)
+        XCTAssertEqual(parsed.count, 1)
+        XCTAssertEqual(parsed[0].type, .ack)
+        XCTAssertEqual(parsed[0].seq, 7)
+    }
+
+    func testSanitizedLogEntryScrubsLongHexStrings() {
+        let entry = SanitizedLogEntry(message: "secret 0123456789abcdef0123456789abcdef leaked")
+        XCTAssertFalse(entry.message.contains("0123456789abcdef"))
+        XCTAssertTrue(entry.message.contains("<redacted-hex>"))
     }
 }

@@ -12,7 +12,7 @@ struct AuthKeyGuideSheet: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Your band, your key", systemImage: "lock.shield.fill")
                             .font(.headline)
-                            .foregroundColor(.green)
+                            .foregroundColor(SemanticTone.green.color)
                         Text("Xiaomi Smart Band 11 encrypts its Bluetooth channel with a unique 16-byte key (32 hexadecimal characters) called the Auth Key. Dialcraft never asks for your Xiaomi password and never connects to external servers.")
                             .font(.footnote)
                             .foregroundColor(.secondary)
@@ -23,7 +23,7 @@ struct AuthKeyGuideSheet: View {
                 Section("Method 1 — Import from Mi Fitness (recommended)") {
                     guideStep(
                         number: "1",
-                        title: "Tap \"Import from Mi Fitness\" in Settings",
+                        title: "Tap \"Import from Mi Fitness (no password)\" in Settings",
                         detail: "Zero password, zero internet, 100% local on your iPhone."
                     )
                     guideStep(
@@ -57,11 +57,15 @@ struct AuthKeyGuideSheet: View {
                 }
 
                 Section("Trusted open-source guides") {
-                    Link(destination: URL(string: "https://gadgetbridge.org/basics/pairing/xiaomi-auth-key/")!) {
-                        Label("Gadgetbridge Auth Key Guide", systemImage: "book.fill")
+                    if let guideURL = URL(string: "https://gadgetbridge.org/basics/pairing/xiaomi-auth-key/") {
+                        Link(destination: guideURL) {
+                            Label("Gadgetbridge Auth Key Guide", systemImage: "book.fill")
+                        }
                     }
-                    Link(destination: URL(string: "https://codeberg.org/argrento/huami-token")!) {
-                        Label("huami-token (open-source tool)", systemImage: "terminal.fill")
+                    if let toolURL = URL(string: "https://codeberg.org/argrento/huami-token") {
+                        Link(destination: toolURL) {
+                            Label("huami-token (open-source tool)", systemImage: "terminal.fill")
+                        }
                     }
                 }
 
@@ -71,7 +75,7 @@ struct AuthKeyGuideSheet: View {
                         .foregroundColor(.secondary)
                     Label("Never share your Auth Key publicly in GitHub issues or screenshots.", systemImage: "hand.raised.fill")
                         .font(.caption)
-                        .foregroundColor(.orange)
+                        .foregroundColor(SemanticTone.orange.color)
                 }
             }
             .navigationTitle("Auth Key Guide")
@@ -86,14 +90,13 @@ struct AuthKeyGuideSheet: View {
 
     private func guideStep(number: String, title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(Color.accentColor.opacity(0.16))
-                    .frame(width: 28, height: 28)
-                Text(number)
-                    .font(.caption.bold())
-                    .foregroundColor(.accentColor)
-            }
+            Text(number)
+                .font(.caption.bold())
+                .foregroundColor(.accentColor)
+                .padding(6)
+                .frame(minWidth: 28, minHeight: 28)
+                .background(Circle().fill(Color.accentColor.opacity(0.16)))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))

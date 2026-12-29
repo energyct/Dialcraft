@@ -1,6 +1,108 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "25 DEC": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "25 DEC"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "25 DIC"
+          }
+        }
+      }
+    },
+    "ACK confirmation for frame %d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACK confirmation for frame %d"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conferma ACK per frame %d"
+          }
+        }
+      }
+    },
+    "AUTH_CONFIRM response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUTH_CONFIRM response"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta AUTH_CONFIRM"
+          }
+        }
+      }
+    },
+    "AUTH_CONFIRM response missing account payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUTH_CONFIRM response missing account payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta AUTH_CONFIRM priva del payload account"
+          }
+        }
+      }
+    },
+    "AUTH_VERIFY response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUTH_VERIFY response"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta AUTH_VERIFY"
+          }
+        }
+      }
+    },
+    "AUTH_VERIFY response missing account payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUTH_VERIFY response missing account payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta AUTH_VERIFY priva del payload account"
+          }
+        }
+      }
+    },
     "Activating watchface...": {
       "localizations": {
         "en": {
@@ -499,6 +601,57 @@
         }
       }
     },
+    "GET_DEVICE_INFO response missing system payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GET_DEVICE_INFO response missing system payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta GET_DEVICE_INFO priva del payload sistema"
+          }
+        }
+      }
+    },
+    "GET_DEVICE_STATUS response missing system payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GET_DEVICE_STATUS response missing system payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta GET_DEVICE_STATUS priva del payload sistema"
+          }
+        }
+      }
+    },
+    "GET_INSTALLED_LIST response missing payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GET_INSTALLED_LIST response missing payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta GET_INSTALLED_LIST priva del payload"
+          }
+        }
+      }
+    },
     "Gradient": {
       "localizations": {
         "en": {
@@ -851,6 +1004,40 @@
         }
       }
     },
+    "L1 session start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L1 session start"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "avvio sessione L1"
+          }
+        }
+      }
+    },
+    "L1StartRsp response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L1StartRsp response"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta L1StartRsp"
+          }
+        }
+      }
+    },
     "Light": {
       "localizations": {
         "en": {
@@ -863,6 +1050,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leggero"
+          }
+        }
+      }
+    },
+    "MASS PREPARE response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MASS PREPARE response"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta MASS PREPARE"
+          }
+        }
+      }
+    },
+    "MASS PREPARE response missing payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MASS PREPARE response missing payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta MASS PREPARE priva del payload"
           }
         }
       }
@@ -1077,6 +1298,40 @@
         }
       }
     },
+    "PREPARE_INSTALL_WATCH_FACE response": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PREPARE_INSTALL_WATCH_FACE response"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta PREPARE_INSTALL_WATCH_FACE"
+          }
+        }
+      }
+    },
+    "PREPARE_INSTALL_WATCH_FACE response missing payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PREPARE_INSTALL_WATCH_FACE response missing payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta PREPARE_INSTALL_WATCH_FACE priva del payload"
+          }
+        }
+      }
+    },
     "Paste your 32-character hexadecimal Auth Key (16 bytes).": {
       "localizations": {
         "en": {
@@ -1137,6 +1392,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Errore protocollo: %@."
+          }
+        }
+      }
+    },
+    "REMOVE_WATCH_FACE response missing payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REMOVE_WATCH_FACE response missing payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta REMOVE_WATCH_FACE priva del payload"
+          }
+        }
+      }
+    },
+    "REPORT_INSTALL_RESULT missing watchFace payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REPORT_INSTALL_RESULT missing watchFace payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REPORT_INSTALL_RESULT privo del payload watchFace"
           }
         }
       }
@@ -1249,6 +1538,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riga"
+          }
+        }
+      }
+    },
+    "SET_WATCH_FACE response missing payload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SET_WATCH_FACE response missing payload"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "risposta SET_WATCH_FACE priva del payload"
           }
         }
       }
@@ -1671,6 +1977,57 @@
         }
       }
     },
+    "WED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WED"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MER"
+          }
+        }
+      }
+    },
+    "WED 25 DEC": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WED 25 DEC"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MER 25 DIC"
+          }
+        }
+      }
+    },
+    "WED 25/12": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WED 25/12"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MER 25/12"
+          }
+        }
+      }
+    },
     "Watchface already installed": {
       "localizations": {
         "en": {
@@ -1732,6 +2089,312 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dispositivo Xiaomi"
+          }
+        }
+      }
+    },
+    "account error %llu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "account error %llu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "errore account %llu"
+          }
+        }
+      }
+    },
+    "battery status": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "battery status"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stato batteria"
+          }
+        }
+      }
+    },
+    "device info": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "device info"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "informazioni dispositivo"
+          }
+        }
+      }
+    },
+    "expected length %d, found %d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expected length %d, found %d"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lunghezza attesa %d, trovata %d"
+          }
+        }
+      }
+    },
+    "final transfer ACKs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "final transfer ACKs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACK finali del trasferimento"
+          }
+        }
+      }
+    },
+    "incomplete stream (%d/%d)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "incomplete stream (%d/%d)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stream incompleto (%d/%d)"
+          }
+        }
+      }
+    },
+    "invalid nonce or signature length": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "invalid nonce or signature length"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lunghezza nonce o firma non valida"
+          }
+        }
+      }
+    },
+    "invalid screen count (%d)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "invalid screen count (%d)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "numero di schermate non valido (%d)"
+          }
+        }
+      }
+    },
+    "magic does not match 0x5AA521E0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "magic does not match 0x5AA521E0"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "magic diverso da 0x5AA521E0"
+          }
+        }
+      }
+    },
+    "missing header": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "missing header"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "header mancante"
+          }
+        }
+      }
+    },
+    "random nonce generation failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "random nonce generation failed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "generazione nonce casuale non riuscita"
+          }
+        }
+      }
+    },
+    "top-level error %d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "top-level error %d"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "errore di protocollo %d"
+          }
+        }
+      }
+    },
+    "truncated run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "truncated run"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sequenza troncata"
+          }
+        }
+      }
+    },
+    "unsupported unit (%d)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unsupported unit (%d)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unità non supportata (%d)"
+          }
+        }
+      }
+    },
+    "watchface activation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watchface activation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "attivazione quadrante"
+          }
+        }
+      }
+    },
+    "watchface install result": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watchface install result"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esito installazione quadrante"
+          }
+        }
+      }
+    },
+    "watchface list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watchface list"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lista quadranti"
+          }
+        }
+      }
+    },
+    "watchface removal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watchface removal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rimozione quadrante"
           }
         }
       }

@@ -194,21 +194,21 @@ public enum RLE4Encoder {
     public static func decodePackedStream(_ data: Data, width: Int, height: Int) throws -> RawImage {
         let bytes = Array(data)
         guard bytes.count >= 8 else {
-            throw WatchfaceCompilerError.invalidCompressedStream("header mancante")
+            throw WatchfaceCompilerError.invalidCompressedStream(BandKitL10n.string("missing header"))
         }
         let headerMagic = readUInt32LE(bytes, offset: 0)
         guard headerMagic == magic else {
-            throw WatchfaceCompilerError.invalidCompressedStream("magic diverso da 0x5AA521E0")
+            throw WatchfaceCompilerError.invalidCompressedStream(BandKitL10n.string("magic does not match 0x5AA521E0"))
         }
         let meta = readUInt32LE(bytes, offset: 4)
         let unit = Int(meta & 0x0F)
         let total = Int(meta >> 4)
         guard unit == 4 else {
-            throw WatchfaceCompilerError.invalidCompressedStream("unit non supportato (\(unit))")
+            throw WatchfaceCompilerError.invalidCompressedStream(BandKitL10n.format("unsupported unit (%d)", unit))
         }
         let expected = width * height * 4
         guard total == expected else {
-            throw WatchfaceCompilerError.invalidCompressedStream("lunghezza attesa \(expected), trovata \(total)")
+            throw WatchfaceCompilerError.invalidCompressedStream(BandKitL10n.format("expected length %d, found %d", expected, total))
         }
 
         var bgra = [UInt8](repeating: 0, count: total)
@@ -226,7 +226,7 @@ public enum RLE4Encoder {
             } else {
                 let repeatCount = max(1, Int(flag))
                 guard src + 4 <= bytes.count else {
-                    throw WatchfaceCompilerError.invalidCompressedStream("run troncato")
+                    throw WatchfaceCompilerError.invalidCompressedStream(BandKitL10n.string("truncated run"))
                 }
                 let p0 = bytes[src]
                 let p1 = bytes[src + 1]
@@ -243,7 +243,7 @@ public enum RLE4Encoder {
             }
         }
         guard dst == total else {
-            throw WatchfaceCompilerError.invalidCompressedStream("stream incompleto (\(dst)/\(total))")
+            throw WatchfaceCompilerError.invalidCompressedStream(BandKitL10n.format("incomplete stream (%d/%d)", dst, total))
         }
 
         var rgba = [UInt8](repeating: 0, count: total)

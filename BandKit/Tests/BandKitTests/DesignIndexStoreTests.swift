@@ -64,5 +64,40 @@ final class DesignIndexStoreTests: XCTestCase {
         let newEntry = SavedWatchfaceDesign(id: UUID(), savedAt: Date(), design: .oceanDigital, photoFilename: nil)
         XCTAssertThrowsError(try store.insert(newEntry))
         XCTAssertEqual(try Data(contentsOf: store.indexURL), corruptPayload)
+
+        // Subsequent delete must also FAIL and NEVER overwrite designs.json
+        XCTAssertThrowsError(try store.delete(id: newEntry.id))
+        XCTAssertEqual(try Data(contentsOf: store.indexURL), corruptPayload)
+
+        // Repeated corrupt loadAll() must reuse the identical backup instead of creating duplicates
+        XCTAssertThrowsError(try store.loadAll())
+        let backups = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+            .filter { $0.hasPrefix("designs.backup-") && $0.hasSuffix(".json") }
+        XCTAssertEqual(backups.count, 1)
+    }
+
+    func testCorruptedIndexThrowsUnreadableWhenBackupFails() throws {
+        guard geteuid() != 0 else { return }
+        let dir = try makeTempDir()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+
+        let store = DesignIndexStore(directoryURL: dir)
+        let corruptPayload = Data("{broken".utf8)
+        try corruptPayload.write(to: store.indexURL)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+
+        do {
+            _ = try store.loadAll()
+            XCTFail("Expected unreadableIndex when backup directory is read-only")
+        } catch let error as DesignLibraryError {
+            if case .unreadableIndex = error {
+                XCTAssertTrue(true)
+            } else {
+                XCTFail("Expected unreadableIndex, got \(error)")
+            }
+        }
     }
 }

@@ -53,7 +53,7 @@
   - Horizontal carousel of your saved designs with one-tap **Edit** and **Install**, plus curated presets and overview stats.
 - **Native Watchface Studio (`212×520`, capsule `R = 106 px`)**
   - Pixel-exact CoreGraphics preview framed in a metallic Band bezel, with toggleable **Normal / Always-On** preview and safe-area capsule guides.
-  - **6 ready-to-use presets**: *Ocean Digital*, *Minimal OLED*, *Fitness Pro*, *Classic Analog*, *Meteo & Salute*, and *Photo Clean*.
+  - **6 ready-to-use presets**: *Ocean Digital*, *Minimal OLED*, *Fitness Pro*, *Classic Analog*, *Weather & Health*, and *Photo Clean*.
   - **Backgrounds**: solid color, gradient (vertical, diagonal, radial), or custom photo (`PhotosPicker`) with zoom, vertical offset, Gaussian blur, and dimming.
   - **4 Clock Layouts & Full Seconds Support**:
     - *Horizontal* (`HH:MM` or `HH:MM:SS` in **Compact** or **Inline** style with automatic width fitting for `212 px`)
@@ -88,7 +88,7 @@
 
 > **Verified end-to-end on real hardware (`M2616B1`, FW `4.200.086`)**: 1-tap offline Auth Key import from Mi Fitness `manifest.sqlite`, BLE V2 discovery/auth/battery reading, external `.bin` upload with native resume (`resume=85910`, `slice=6144`, auto-activation), and custom watchfaces compiled natively by Dialcraft.
 >
-> **Tested on another firmware or hardware revision?** Only **`4.200.086`** has been verified so far. Open **Settings → Copy Diagnostic Report** (which automatically omits your serial number and Auth Key) and submit a [**Firmware Compatibility Report**](https://github.com/energyct/Dialcraft/issues/new?template=compatibility_report.yml).
+> **Tested on another firmware or hardware revision?** Only **`4.200.086`** has been verified so far. Open **Settings → Advanced Diagnostics → Copy sanitized report** (which automatically omits your serial number, connected device name, and Auth Key) and submit a [**Firmware Compatibility Report**](https://github.com/energyct/Dialcraft/issues/new?template=compatibility_report.yml).
 
 ---
 
@@ -137,22 +137,27 @@ Dialcraft/
 ├── BandKit/                        # Standalone pure-Swift package (macOS-testable)
 │   ├── Sources/BandKit/
 │   │   ├── Compiler/               # RLE4Encoder, WatchfaceContainerBuilder, WatchfaceDesign
-│   │   ├── Crypto/                 # AES-128-CTR, AES-128-CCM, HMAC-SHA256, CRC16-ARC, MD5, CRC32
+│   │   ├── Crypto/                 # AES-128-CTR/CCM, HMAC-SHA256, CRC16/32, MD5, MiFitnessRegisterListParser
 │   │   ├── Protocol/               # L1 SAR framing, L2 packets, Protobuf wire, MASS framing
-│   │   ├── Session/                # BLETransport protocol & XiaomiSession (+ Watchface)
+│   │   ├── Resources/              # Localizable.xcstrings (EN/IT)
+│   │   ├── Session/                # BLETransport, XiaomiSession (+ Transport, + Watchface)
+│   │   ├── Storage/                # DesignIndexStore (backup-protected designs.json)
 │   │   └── Watchface/              # 5A A5 34 12 header parser & validator
-│   └── Tests/BandKitTests/         # Unit tests for crypto, framing, session, MASS & compiler
+│   └── Tests/BandKitTests/         # Unit tests for crypto, bplist, framing, session, MASS & compiler
 ├── App/                            # iOS 16+ SwiftUI app
-│   ├── Assets.xcassets/            # 1024×1024 RGB AppIcon & AccentColor
+│   ├── Assets.xcassets/            # 1024×1024 RGB AppIcon & adaptive AccentColor
 │   ├── Bluetooth/                  # CoreBluetoothManager (FE95 / 0050 / 005E / 005F)
 │   ├── Compiler/                   # CoreGraphics renderer, vector icons & part painters
-│   ├── Security/                   # KeychainStore (WhenUnlockedThisDeviceOnly)
+│   ├── Security/                   # KeychainStore & MiFitnessManifestReader (SQLite3)
 │   ├── Storage/                    # DesignLibraryStore (metadata-stripped local templates)
 │   ├── ViewModels/                 # BandViewModel (shared state & sanitized diagnostics)
 │   ├── Views/                      # Home, Studio Editor, Band Dashboard, Settings, Onboarding
 │   ├── Info.plist
+│   ├── InfoPlist.xcstrings
+│   ├── Localizable.xcstrings       # EN/IT String Catalog
 │   └── PrivacyInfo.xcprivacy       # Apple Privacy Manifest (zero tracking / zero data collected)
-└── .github/workflows/              # CI build, tests & automated tagged releases
+├── site/                           # Static landing page (dialcraft.casaref.stream)
+└── .github/workflows/              # CI build/tests & automated tagged releases
 ```
 
 **BLE Transport & Upload Pipeline:**

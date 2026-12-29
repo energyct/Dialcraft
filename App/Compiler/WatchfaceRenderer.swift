@@ -19,6 +19,11 @@ enum WatchfaceRenderer {
     static let canvasSize = CGSize(width: canvasWidth, height: canvasHeight)
 
     private static let ciContext = CIContext()
+    private static let previewCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 24
+        return cache
+    }()
 
     static func compile(design rawDesign: WatchfaceDesign, photo: UIImage?, id: String? = nil) throws -> CompiledWatchfaceArtifact {
         let design = rawDesign.normalized()
@@ -75,10 +80,21 @@ enum WatchfaceRenderer {
 
     static func renderPreviewImage(design rawDesign: WatchfaceDesign, photo: UIImage?, isAOD: Bool = false) -> UIImage {
         let design = rawDesign.normalized()
+        let cacheKey: NSString?
+        if photo == nil || isAOD, let encoded = try? JSONEncoder().encode(design) {
+            let key = "\(isAOD ? "aod" : "norm"):\(encoded.base64EncodedString())" as NSString
+            if let cached = previewCache.object(forKey: key) {
+                return cached
+            }
+            cacheKey = key
+        } else {
+            cacheKey = nil
+        }
+
         let bg = isAOD ? nil : renderBackgroundUIImage(design: design, photo: photo)
         let scale = isAOD ? design.aodBrightness : 1.0
 
-        return WatchfacePartRenderers.makeRenderer(opaque: true, size: canvasSize).image { ctx in
+        let rendered = WatchfacePartRenderers.makeRenderer(opaque: true, size: canvasSize).image { ctx in
             let cg = ctx.cgContext
             if let bg {
                 bg.draw(in: CGRect(origin: .zero, size: canvasSize))
@@ -109,18 +125,15 @@ enum WatchfaceRenderer {
                 }
             }
         }
+        if let cacheKey {
+            previewCache.setObject(rendered, forKey: cacheKey)
+        }
+        return rendered
     }
 
     // MARK: - Background
 
     private static func renderBackgroundUIImage(design: WatchfaceDesign, photo: UIImage?) -> UIImage {
-        let blurredPhoto: UIImage?
-        if design.backgroundMode == .photo, let photo, design.photoBlur > 0.2 {
-            blurredPhoto = applyBlur(to: photo, radius: design.photoBlur)
-        } else {
-            blurredPhoto = photo
-        }
-
         return WatchfacePartRenderers.makeRenderer(opaque: true, size: canvasSize).image { ctx in
             let cg = ctx.cgContext
             let rect = CGRect(origin: .zero, size: canvasSize)
@@ -146,8 +159,18 @@ enum WatchfaceRenderer {
             case .photo:
                 cg.setFillColor(topC)
                 cg.fill(rect)
-                if let blurredPhoto {
-                    drawAspectFill(blurredPhoto, in: rect, zoom: design.photoZoom, offsetY: CGFloat(design.photoOffsetY))
+                if let photo {
+                    if design.photoBlur > 0.2 {
+                        // Downscale & normalize EXIF orientation BEFORE running Gaussian blur.
+                        let downscaled = WatchfacePartRenderers.makeRenderer(opaque: true, size: canvasSize).image { _ in
+                            UIColor(cgColor: topC).setFill()
+                            UIRectFill(rect)
+                            drawAspectFill(photo, in: rect, zoom: design.photoZoom, offsetY: CGFloat(design.photoOffsetY))
+                        }
+                        applyBlur(to: downscaled, radius: design.photoBlur).draw(in: rect)
+                    } else {
+                        drawAspectFill(photo, in: rect, zoom: design.photoZoom, offsetY: CGFloat(design.photoOffsetY))
+                    }
                 }
                 if design.dimOpacity > 0.001 {
                     cg.setFillColor(UIColor.black.withAlphaComponent(CGFloat(design.dimOpacity)).cgColor)

@@ -494,7 +494,7 @@ public struct WatchfaceDesign: Equatable, Codable, Sendable {
     )
 
     public static let meteoSalute = WatchfaceDesign(
-        title: "Meteo & Salute",
+        title: "Weather & Health",
         backgroundMode: .gradient,
         backgroundColor: WatchfaceRGBColor(hex: 0x0C2233),
         backgroundBottomColor: WatchfaceRGBColor(hex: 0x09131C),

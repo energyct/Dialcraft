@@ -4,6 +4,27 @@ All notable changes to **Dialcraft** (watchface studio for Xiaomi Smart Band 11)
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-29
+
+### Fixed
+- **Security & parser hardening**:
+  - Pinned `actions/checkout` to an immutable commit SHA with `persist-credentials: false`, passed release tags strictly via `env:` with regex validation in `release.yml`, and added `--enable-code-coverage` plus string-aware Swift comment scanning in `build-ios.yml`.
+  - Hardened `MiFitnessManifestReader` (`0700` + `FileProtectionType.complete` temp dir, symlink rejection via `validateRegularFile` and `SQLITE_OPEN_NOFOLLOW`, `64 MB` file cap, `8 MB` SQLite blob limit, `SQLITE_BLOB` type check, enumeration cap, explicit error differentiation).
+  - Hardened `MiFitnessRegisterListParser` (exact `bplist00` header, `tableStart` bounds, `8 MB` size cap, `memo` + cycle detection + step cap, strict ASCII/UTF-16BE decoding, overflow-safe UID/ref parsing, indirect `NSDictionary` UID resolution, `NSMutableString` unwrapping, redacted descriptions, non-key-prefix IDs).
+  - Mechanically scrubbed 32+ character hex strings in `SanitizedLogEntry`, omitted connected device name from diagnostic reports, and added strict path validation and backup deduplication in `DesignIndexStore` (throwing `.unreadableIndex` when backup creation fails).
+- **BLE & session lifecycle**:
+  - Split `XiaomiSession` transport logic into `XiaomiSession+Transport.swift`, enforced `l2.opcode == .writeEnc` on post-auth `.pb` packets, guarded `handleSessionConfig` against unsolicited `opcode=2` bursts, handled `opcode=3` stop requests, canceled background tasks in `deinit`, rolled back `inFlight` entries on write failure, and tracked real `highestSentMassPart`.
+  - Hardened `CoreBluetoothManager` with waiter tokens, stored timeout tasks, `MainActor.assumeIsolated`, peripheral/characteristic identity guards, and `ContinuousClock` write deadlines.
+  - Updated `KeychainStore` to prefer `SecItemUpdate`, purge the legacy service after save, and avoid loading secret bytes in `hasAuthKey()`.
+- **Accessibility, contrast & localization**:
+  - Added Light/Dark adaptive `AccentColor` (`>= 4.5:1` with white) and `SemanticTone` palette for Light Mode contrast.
+  - Added VoiceOver labels/values/traits, `44×44` tap targets, `accessibilityReduceMotion`, `dynamicTypeSize` hero stacking, `VoiceOverAnnouncer` feedback, and dark environment scoping on preview surfaces.
+  - Standardized runtime error/log strings and localized all remaining `BandKitL10n` and `App` strings (EN/IT), fixing `ID: %@ · v%llu`.
+  - Added `site/_headers` (strict CSP) and accessibility improvements across `site/index.html` and `site/styles.css`.
+- **Reliability & tests**:
+  - Fixed `WatchfaceRenderer` EXIF orientation/downscale blur order, added preview `NSCache`, enforced `preferredRange = .standard` and `toRawImage` bounds, and moved Mi Fitness import off the main actor.
+  - Expanded `BandKitTests` covering `NSDictionary`, UTF-16BE, cycles, overflow UIDs, unsolicited `opcode=2`, `opcode=3`, plaintext post-auth rejection, `L1StreamParser` caps, `SanitizedLogEntry` redaction, backup failures, BGRA/RLE4 edges, and `.list` widgets.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

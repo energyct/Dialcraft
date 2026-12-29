@@ -181,7 +181,7 @@ public enum WatchfaceContainerBuilder {
             throw WatchfaceCompilerError.invalidPreviewSize(width: preview.width, height: preview.height)
         }
         guard !screens.isEmpty, screens.count <= 2 else {
-            throw WatchfaceCompilerError.invalidCompressedStream("numero schermate non valido (\(screens.count))")
+            throw WatchfaceCompilerError.invalidCompressedStream(BandKitL10n.format("invalid screen count (%d)", screens.count))
         }
 
         // Contatori globali e tail condivisi tra tutte le schermate (Facet pack.js:103-107).

@@ -32,17 +32,30 @@ struct KeychainStore {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
+        let attributes: [String: Any] = [
+            kSecValueData as String: key,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+        ]
 
-        SecItemDelete(baseQuery as CFDictionary)
-
-        var addQuery = baseQuery
-        addQuery[kSecValueData as String] = key
-        addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-
-        let status = SecItemAdd(addQuery as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw KeychainError.unexpectedStatus(status)
+        let updateStatus = SecItemUpdate(baseQuery as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecItemNotFound {
+            var addQuery = baseQuery
+            addQuery.merge(attributes) { _, new in new }
+            let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+            guard addStatus == errSecSuccess else {
+                throw KeychainError.unexpectedStatus(addStatus)
+            }
+        } else if updateStatus != errSecSuccess {
+            throw KeychainError.unexpectedStatus(updateStatus)
         }
+
+        // Remove any stale legacy entry once the new service entry is persisted.
+        let legacyQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: legacyService,
+            kSecAttrAccount as String: account,
+        ]
+        SecItemDelete(legacyQuery as CFDictionary)
     }
 
     func loadAuthKey() throws -> Data? {
@@ -54,6 +67,7 @@ struct KeychainStore {
     }
 
     func deleteAuthKey() throws {
+        var firstError: OSStatus?
         for svc in [service, legacyService] {
             let query: [String: Any] = [
                 kSecClass as String: kSecClassGenericPassword,
@@ -61,14 +75,29 @@ struct KeychainStore {
                 kSecAttrAccount as String: account,
             ]
             let status = SecItemDelete(query as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else {
-                throw KeychainError.unexpectedStatus(status)
+            if status != errSecSuccess && status != errSecItemNotFound && firstError == nil {
+                firstError = status
             }
+        }
+        if let firstError {
+            throw KeychainError.unexpectedStatus(firstError)
         }
     }
 
     func hasAuthKey() -> Bool {
-        (try? loadAuthKey()) != nil
+        hasKey(forService: service) || hasKey(forService: legacyService)
+    }
+
+    private func hasKey(forService targetService: String) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: targetService,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: false,
+            kSecReturnAttributes as String: false,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        return SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess
     }
 
     private func loadKey(forService targetService: String) throws -> Data? {

@@ -10,17 +10,18 @@
   />
   <meta name="theme-color" content="#070d19" />
   <link rel="icon" type="image/png" href="assets/icon.png" />
-
-  <!-- Replace https://dialcraft.casaref.stream with your Cloudflare domain before submitting to Search Console -->
+  <link rel="apple-touch-icon" href="assets/icon.png" />
   <link rel="canonical" href="https://dialcraft.casaref.stream/" />
 
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Dialcraft" />
   <meta property="og:title" content="Dialcraft — Watchface Studio for Xiaomi Smart Band 11 (iOS)" />
   <meta
     property="og:description"
     content="Open-source, 100% offline iOS app (SwiftUI + CoreBluetooth) to design, compile, and install custom watchfaces on Xiaomi Smart Band 11."
   />
   <meta property="og:image" content="https://dialcraft.casaref.stream/assets/showcase.png" />
+  <meta property="og:image:alt" content="Showcase of custom Xiaomi Smart Band 11 watchfaces created with Dialcraft" />
   <meta property="og:url" content="https://dialcraft.casaref.stream/" />
 
   <meta name="twitter:card" content="summary_large_image" />
@@ -41,7 +42,7 @@
     "operatingSystem": "iOS 16.0+",
     "applicationCategory": "UtilitiesApplication",
     "description": "Open-source, 100% offline iOS watchface studio for Xiaomi Smart Band 11 (M2616B1). Design, compile, and install custom 212x520 watchfaces over Bluetooth LE with Keychain-only Auth Key storage.",
-    "softwareVersion": "1.4.0",
+    "softwareVersion": "1.4.1",
     "license": "https://www.gnu.org/licenses/agpl-3.0.html",
     "codeRepository": "https://github.com/energyct/Dialcraft",
     "downloadUrl": "https://github.com/energyct/Dialcraft/releases/latest",
@@ -54,10 +55,11 @@
   </script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container nav">
       <a class="brand" href="#top">
-        <img src="assets/icon.png" alt="Dialcraft app icon" width="36" height="36" />
+        <img src="assets/icon.png" alt="" width="36" height="36" />
         <span>Dialcraft</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
@@ -65,13 +67,13 @@
         <a href="#compatibility">Compatibility</a>
         <a href="#install">Install</a>
         <a href="#privacy">Privacy</a>
-        <a class="nav-cta" href="https://github.com/energyct/Dialcraft" rel="noopener">GitHub</a>
+        <a class="nav-cta" href="https://github.com/energyct/Dialcraft" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main id="top">
-    <section class="hero">
+  <main id="main-content" tabindex="-1">
+    <section id="top" class="hero">
       <div class="container hero-inner">
         <p class="eyebrow">OPEN SOURCE · 100% OFFLINE · iOS 16+</p>
         <h1>Watchface studio for<br /><span>Xiaomi Smart Band 11</span></h1>
@@ -80,10 +82,10 @@
         </p>
 
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/energyct/Dialcraft/releases/latest" rel="noopener">
-            Download v1.4.0 (.ipa)
+          <a class="btn btn-primary" href="https://github.com/energyct/Dialcraft/releases/latest" rel="noopener noreferrer">
+            Download Latest (.ipa)
           </a>
-          <a class="btn btn-secondary" href="https://github.com/energyct/Dialcraft" rel="noopener">
+          <a class="btn btn-secondary" href="https://github.com/energyct/Dialcraft" rel="noopener noreferrer">
             View Source on GitHub
           </a>
         </div>
@@ -147,33 +149,34 @@
           <p>Verified end-to-end on real hardware. Tested another firmware? Help the community by sending a sanitized diagnostic report.</p>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Hardware compatibility">
           <table>
+            <caption class="sr-only">Hardware and software compatibility for Dialcraft</caption>
             <thead>
               <tr>
-                <th>Component</th>
-                <th>Details</th>
+                <th scope="col">Component</th>
+                <th scope="col">Details</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Verified device</td>
+                <th scope="row">Verified device</th>
                 <td>Xiaomi Smart Band 11 (<code>M2616B1</code>, firmware <strong><code>4.200.086</code></strong>)</td>
               </tr>
               <tr>
-                <td>Other firmwares</td>
-                <td>Unverified — <a href="https://github.com/energyct/Dialcraft/issues/new?template=compatibility_report.yml" rel="noopener">submit a compatibility report</a></td>
+                <th scope="row">Other firmwares</th>
+                <td>Unverified — <a href="https://github.com/energyct/Dialcraft/issues/new?template=compatibility_report.yml" rel="noopener noreferrer">submit a compatibility report</a></td>
               </tr>
               <tr>
-                <td>Display geometry</td>
+                <th scope="row">Display geometry</th>
                 <td><code>212 × 520 px</code>, capsule corner radius <code>R = 106 px</code> (OLED)</td>
               </tr>
               <tr>
-                <td>iOS requirement</td>
+                <th scope="row">iOS requirement</th>
                 <td>iOS <code>16.0+</code> (no jailbreak required)</td>
               </tr>
               <tr>
-                <td>Languages</td>
+                <th scope="row">Languages</th>
                 <td>English &amp; Italian (Apple SDK frameworks only, zero external packages)</td>
               </tr>
             </tbody>
@@ -193,7 +196,7 @@
           <article class="card">
             <span class="step-num">1</span>
             <h3>Download the Release</h3>
-            <p>Grab the latest <code>Dialcraft-*-unsigned.ipa</code> (and SHA-256 checksum) from <a href="https://github.com/energyct/Dialcraft/releases/latest" rel="noopener">GitHub Releases</a>.</p>
+            <p>Grab the latest <code>Dialcraft-*-unsigned.ipa</code> (and SHA-256 checksum) from <a href="https://github.com/energyct/Dialcraft/releases/latest" rel="noopener noreferrer">GitHub Releases</a>.</p>
           </article>
           <article class="card">
             <span class="step-num">2</span>
@@ -203,7 +206,7 @@
           <article class="card">
             <span class="step-num">3</span>
             <h3>Import your Auth Key</h3>
-            <p>Tap <em>Settings → Import from Mi Fitness</em> and pick <code>manifest.sqlite</code> (or the <code>VirtualDevice_registerList</code> folder), force-close Mi Fitness, and connect over Bluetooth LE.</p>
+            <p>Tap <em>Settings → Import from Mi Fitness (no password)</em> and pick <code>manifest.sqlite</code> (or the <code>VirtualDevice_registerList</code> folder), force-close Mi Fitness, and connect over Bluetooth LE.</p>
           </article>
         </div>
       </div>
@@ -231,10 +234,10 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <p>
-        <strong>Dialcraft</strong> · Open-source under <a href="https://github.com/energyct/Dialcraft/blob/main/LICENSE" rel="noopener">AGPL-3.0</a> ·
-        <a href="https://github.com/energyct/Dialcraft" rel="noopener">GitHub</a> ·
-        <a href="https://github.com/energyct/Dialcraft/releases" rel="noopener">Releases</a> ·
-        <a href="https://github.com/energyct/Dialcraft/blob/main/SECURITY.md" rel="noopener">Security</a>
+        <strong>Dialcraft</strong> · Open-source under <a href="https://github.com/energyct/Dialcraft/blob/main/LICENSE" rel="noopener noreferrer">AGPL-3.0</a> ·
+        <a href="https://github.com/energyct/Dialcraft" rel="noopener noreferrer">GitHub</a> ·
+        <a href="https://github.com/energyct/Dialcraft/releases" rel="noopener noreferrer">Releases</a> ·
+        <a href="https://github.com/energyct/Dialcraft/blob/main/SECURITY.md" rel="noopener noreferrer">Security</a>
       </p>
       <p class="disclaimer">
         Independent open-source project, not affiliated with, endorsed by, or sponsored by Xiaomi Inc. All product names and trademarks belong to their respective owners.

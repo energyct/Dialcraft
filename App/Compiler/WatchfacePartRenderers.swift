@@ -76,6 +76,7 @@ enum WatchfacePartRenderers {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1.0
         format.opaque = opaque
+        format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format)
     }
 
@@ -85,6 +86,9 @@ enum WatchfacePartRenderers {
         }
         let width = cgImage.width
         let height = cgImage.height
+        guard (1...2048).contains(width), (1...2048).contains(height) else {
+            throw WatchfaceCompilerError.invalidImageDimensions(width: width, height: height)
+        }
         var buffer = [UInt8](repeating: 0, count: width * height * 4)
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
         guard let context = CGContext(

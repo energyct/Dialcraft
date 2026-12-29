@@ -38,48 +38,16 @@ public enum AuthKeyValidationError: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .empty:
-            return Bundle.module.localizedString(
-                forKey: "Paste your 32-character hexadecimal Auth Key (16 bytes).",
-                value: "Paste your 32-character hexadecimal Auth Key (16 bytes).",
-                table: nil
-            )
+            return BandKitL10n.string("Paste your 32-character hexadecimal Auth Key (16 bytes).")
         case .invalidCharacters(let chars):
-            return String(
-                format: Bundle.module.localizedString(
-                    forKey: "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F.",
-                    value: "Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F.",
-                    table: nil
-                ),
-                chars
-            )
+            return BandKitL10n.format("Invalid characters found (%@). Use only hexadecimal digits 0–9 and A–F.", chars)
         case .tooShort(let actual):
-            return String(
-                format: Bundle.module.localizedString(
-                    forKey: "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying.",
-                    value: "Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying.",
-                    table: nil
-                ),
-                actual
-            )
+            return BandKitL10n.format("Key is too short (%d of 32 hex characters). Check that nothing was cut off when copying.", actual)
         case .tooLong(let actual, let looksLikeToken):
             if looksLikeToken {
-                return String(
-                    format: Bundle.module.localizedString(
-                        forKey: "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key.",
-                        value: "Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key.",
-                        table: nil
-                    ),
-                    actual
-                )
+                return BandKitL10n.format("Key is too long (%d hex characters). This looks like a Xiaomi account token instead of the 32-character BLE Auth Key.", actual)
             }
-            return String(
-                format: Bundle.module.localizedString(
-                    forKey: "Key is too long (%d of 32 hex characters). Remove any extra characters.",
-                    value: "Key is too long (%d of 32 hex characters). Remove any extra characters.",
-                    table: nil
-                ),
-                actual
-            )
+            return BandKitL10n.format("Key is too long (%d of 32 hex characters). Remove any extra characters.", actual)
         }
     }
 }

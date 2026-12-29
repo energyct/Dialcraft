@@ -38,11 +38,13 @@ struct DesignLibraryStore {
 
         let entryID = UUID()
         var photoName: String?
+        var writtenPhotoURL: URL?
         if design.backgroundMode == .photo, let photo, let jpegData = strippedWatchfaceJPEG(from: photo) {
             let name = "\(entryID.uuidString).jpg"
             let url = directoryURL.appendingPathComponent(name)
             try indexStore.writeProtected(jpegData, to: url)
             photoName = name
+            writtenPhotoURL = url
         }
 
         let entry = SavedWatchfaceDesign(
@@ -51,12 +53,18 @@ struct DesignLibraryStore {
             design: design.normalized(),
             photoFilename: photoName
         )
-        return try indexStore.insert(entry)
+        do {
+            return try indexStore.insert(entry)
+        } catch {
+            if let writtenPhotoURL {
+                try? fileManager.removeItem(at: writtenPhotoURL)
+            }
+            throw error
+        }
     }
 
     func loadPhoto(filename: String?) -> UIImage? {
-        guard let filename, !filename.contains("/"), !filename.contains("..") else { return nil }
-        let url = directoryURL.appendingPathComponent(filename)
+        guard let url = safePhotoURL(for: filename) else { return nil }
         guard let data = try? Data(contentsOf: url) else { return nil }
         return UIImage(data: data)
     }
@@ -64,8 +72,7 @@ struct DesignLibraryStore {
     func delete(id: UUID) throws -> [SavedWatchfaceDesign] {
         migrateLegacyDirectoryIfNeeded()
         let result = try indexStore.delete(id: id)
-        if let photoName = result.removed?.photoFilename {
-            let photoURL = directoryURL.appendingPathComponent(photoName)
+        if let photoURL = safePhotoURL(for: result.removed?.photoFilename) {
             try? fileManager.removeItem(at: photoURL)
         }
         return result.remaining
@@ -73,6 +80,24 @@ struct DesignLibraryStore {
 
     func deleteAll() throws {
         try indexStore.deleteAll()
+        if fileManager.fileExists(atPath: legacyDirectoryURL.path) {
+            try fileManager.removeItem(at: legacyDirectoryURL)
+        }
+    }
+
+    private func safePhotoURL(for filename: String?) -> URL? {
+        guard let filename,
+              !filename.isEmpty,
+              !filename.contains("/"),
+              !filename.contains("\\"),
+              !filename.contains("..") else {
+            return nil
+        }
+        let candidate = directoryURL.appendingPathComponent(filename)
+        guard candidate.standardizedFileURL.deletingLastPathComponent() == directoryURL.standardizedFileURL else {
+            return nil
+        }
+        return candidate
     }
 
     private func migrateLegacyDirectoryIfNeeded() {
@@ -85,14 +110,18 @@ struct DesignLibraryStore {
         do {
             try indexStore.ensureDirectory()
             let items = try fileManager.contentsOfDirectory(at: legacyDirectoryURL, includingPropertiesForKeys: nil)
-            for item in items {
+            // Copy all non-index assets first; copy designs.json last only if every asset succeeds.
+            for item in items where item.lastPathComponent != "designs.json" {
                 let target = directoryURL.appendingPathComponent(item.lastPathComponent)
                 if !fileManager.fileExists(atPath: target.path) {
-                    try? fileManager.copyItem(at: item, to: target)
+                    let data = try Data(contentsOf: item)
+                    try indexStore.writeProtected(data, to: target)
                 }
             }
+            let indexData = try Data(contentsOf: oldIndex)
+            try indexStore.writeProtected(indexData, to: newIndex)
         } catch {
-            // Keep legacy files untouched if migration copy cannot run.
+            // Keep legacy files untouched if migration copy cannot complete cleanly.
         }
     }
 
@@ -101,6 +130,7 @@ struct DesignLibraryStore {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1.0
         format.opaque = true
+        format.preferredRange = .standard
         let resized = UIGraphicsImageRenderer(size: target, format: format).image { _ in
             let sz = image.size
             guard sz.width > 0, sz.height > 0 else { return }

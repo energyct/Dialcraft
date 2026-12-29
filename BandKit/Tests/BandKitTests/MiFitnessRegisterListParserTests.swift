@@ -79,12 +79,166 @@ final class MiFitnessRegisterListParserTests: XCTestCase {
         XCTAssertEqual(result[0].authKeyHex, key)
     }
 
+    func testParsesNSDictionaryAndIndirectUIDReferencesAndMutableString() throws {
+        let key = "00112233445566778899aabbccddeeff"
+        var objects: [Obj] = []
+        func add(_ obj: Obj) -> Int {
+            let idx = objects.count
+            objects.append(obj)
+            return idx
+        }
+
+        var archiveObjs: [Int] = []
+        archiveObjs.append(add(.ascii("$null"))) // uid 0
+
+        let nameKey = add(.ascii("name"))
+        let nsStringKey = add(.ascii("NS.string"))
+        let nsStringVal = add(.utf16("Band 11 Pro ⌚"))
+        let mutableNameDict = add(.dict([(nsStringKey, nsStringVal)]))
+        let mutableNameUIDIdx = archiveObjs.count
+        archiveObjs.append(mutableNameDict)
+
+        let modelKey = add(.ascii("model"))
+        let modelVal = add(.ascii("M2616B1"))
+        let encKey = add(.ascii("encryptKey"))
+        let encVal = add(.ascii(key))
+
+        // Build NSDictionary using indirect UIDs for both NS.keys and NS.objects arrays
+        let keysArr = add(.array([nameKey, modelKey, encKey]))
+        let keysArrUIDIdx = archiveObjs.count
+        archiveObjs.append(keysArr)
+
+        let mutableNameRef = add(.uid(UInt8(mutableNameUIDIdx)))
+        let valsArr = add(.array([mutableNameRef, modelVal, encVal]))
+        let valsArrUIDIdx = archiveObjs.count
+        archiveObjs.append(valsArr)
+
+        let nsKeysKey = add(.ascii("NS.keys"))
+        let nsObjsKey = add(.ascii("NS.objects"))
+        let keysRef = add(.uid(UInt8(keysArrUIDIdx)))
+        let valsRef = add(.uid(UInt8(valsArrUIDIdx)))
+        let devNSDict = add(.dict([(nsKeysKey, keysRef), (nsObjsKey, valsRef)]))
+        let devUIDIdx = archiveObjs.count
+        archiveObjs.append(devNSDict)
+
+        let devList = add(.array([add(.uid(UInt8(devUIDIdx)))]))
+        let rootList = add(.dict([(nsObjsKey, devList)]))
+        let rootUIDIdx = archiveObjs.count
+        archiveObjs.append(rootList)
+
+        let topDict = add(.dict([(add(.ascii("root")), add(.uid(UInt8(rootUIDIdx))))]))
+        let rootIdx = add(.dict([
+            (add(.ascii("$archiver")), add(.ascii("NSKeyedArchiver"))),
+            (add(.ascii("$objects")), add(.array(archiveObjs))),
+            (add(.ascii("$top")), topDict)
+        ]))
+
+        let result = try MiFitnessRegisterListParser.parse(registerListData: encodeBPlist(objects: objects, topIndex: rootIdx))
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(result[0].name, "Band 11 Pro ⌚")
+        XCTAssertEqual(result[0].model, "M2616B1")
+        XCTAssertEqual(result[0].authKeyHex, key)
+    }
+
+    func testRejectsTruncatedUTF16AndHighBitUIDAndBadHeaderAndCyclicUIDs() {
+        // Wrong magic header
+        XCTAssertThrowsError(try MiFitnessRegisterListParser.parse(registerListData: Data("bplist99".utf8) + Data(repeating: 0, count: 40))) { err in
+            XCTAssertEqual(err as? MiFitnessImportError, .invalidBinaryPlist)
+        }
+
+        // Truncated UTF-16BE string (claims 3 code units = 6 bytes, only 3 bytes before offset table)
+        let truncObjects: [Obj] = [.raw([0x63, 0x00, 0x41, 0x00])]
+        XCTAssertThrowsError(try MiFitnessRegisterListParser.parse(registerListData: encodeBPlist(objects: truncObjects, topIndex: 0))) { err in
+            XCTAssertEqual(err as? MiFitnessImportError, .invalidBinaryPlist)
+        }
+
+        // 8-byte high-bit UID (must throw invalidBinaryPlist, never trap on Int conversion)
+        let highBitUID: [Obj] = [.raw([0x87, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01])]
+        XCTAssertThrowsError(try MiFitnessRegisterListParser.parse(registerListData: encodeBPlist(objects: highBitUID, topIndex: 0))) { err in
+            XCTAssertEqual(err as? MiFitnessImportError, .invalidBinaryPlist)
+        }
+
+        // Out-of-bounds offset table / topIndex
+        var badTrailer = encodeBPlist(objects: [.null], topIndex: 0)
+        badTrailer[badTrailer.count - 9] = 0xFF
+        XCTAssertThrowsError(try MiFitnessRegisterListParser.parse(registerListData: badTrailer)) { err in
+            XCTAssertEqual(err as? MiFitnessImportError, .invalidBinaryPlist)
+        }
+
+        // Cyclic $objects UIDs (uid 1 <-> uid 2)
+        var cycObjects: [Obj] = []
+        func add(_ obj: Obj) -> Int {
+            let i = cycObjects.count
+            cycObjects.append(obj)
+            return i
+        }
+        let nsObjsKey = add(.ascii("NS.objects"))
+        let nodeA = add(.dict([(nsObjsKey, add(.array([add(.uid(2))])))]))
+        let nodeB = add(.dict([(nsObjsKey, add(.array([add(.uid(1))])))]))
+        let archObjs = add(.array([add(.ascii("$null")), nodeA, nodeB]))
+        let top = add(.dict([(add(.ascii("root")), add(.uid(1)))]))
+        let rootIdx = add(.dict([
+            (add(.ascii("$archiver")), add(.ascii("NSKeyedArchiver"))),
+            (add(.ascii("$objects")), archObjs),
+            (add(.ascii("$top")), top)
+        ]))
+        XCTAssertThrowsError(try MiFitnessRegisterListParser.parse(registerListData: encodeBPlist(objects: cycObjects, topIndex: rootIdx))) { err in
+            guard let imp = err as? MiFitnessImportError else {
+                return XCTFail("Unexpected error type: \(err)")
+            }
+            XCTAssertTrue(imp == .invalidBinaryPlist || imp == .noValidAuthKeysFound)
+        }
+    }
+
+    func testSupportsDiamondDAGAndRedactsDeviceRecordDescriptions() throws {
+        let key = "fedcba9876543210fedcba9876543210"
+        var objects: [Obj] = []
+        func add(_ obj: Obj) -> Int {
+            let i = objects.count
+            objects.append(obj)
+            return i
+        }
+
+        var archiveObjs: [Int] = []
+        archiveObjs.append(add(.ascii("$null")))
+        let sharedDev = add(.dict([
+            (add(.ascii("name")), add(.ascii("Shared Band"))),
+            (add(.ascii("encryptKey")), add(.ascii(key)))
+        ]))
+        let sharedUIDIdx = archiveObjs.count
+        archiveObjs.append(sharedDev)
+
+        let devRefA = add(.uid(UInt8(sharedUIDIdx)))
+        let devRefB = add(.uid(UInt8(sharedUIDIdx)))
+        let rootList = add(.dict([(add(.ascii("NS.objects")), add(.array([devRefA, devRefB])))]))
+        let rootUIDIdx = archiveObjs.count
+        archiveObjs.append(rootList)
+
+        let rootIdx = add(.dict([
+            (add(.ascii("$archiver")), add(.ascii("NSKeyedArchiver"))),
+            (add(.ascii("$objects")), add(.array(archiveObjs))),
+            (add(.ascii("$top")), add(.dict([(add(.ascii("root")), add(.uid(UInt8(rootUIDIdx))))])))
+        ]))
+
+        let result = try MiFitnessRegisterListParser.parse(registerListData: encodeBPlist(objects: objects, topIndex: rootIdx))
+        XCTAssertEqual(result.count, 1)
+        let record = result[0]
+        let prefix = String(key.prefix(6))
+        XCTAssertFalse(record.id.lowercased().contains(prefix))
+        XCTAssertFalse(record.description.lowercased().contains(prefix))
+        XCTAssertFalse(record.debugDescription.lowercased().contains(prefix))
+        XCTAssertTrue(record.description.contains("<redacted>"))
+        XCTAssertTrue(record.debugDescription.contains("<redacted>"))
+    }
+
     // MARK: - Minimal Test bplist00 Builder for NSKeyedArchiver Fixtures
 
     private enum Obj {
         case null
         case ascii(String)
+        case utf16(String)
         case uid(UInt8)
+        case raw([UInt8])
         case array([Int])
         case dict([(Int, Int)])
     }
@@ -179,9 +333,18 @@ final class MiFitnessRegisterListParserTests: XCTestCase {
                 let bytes = Array(s.utf8)
                 writeLenMarker(kind: 0x50, count: bytes.count, into: &out)
                 out.append(contentsOf: bytes)
+            case .utf16(let s):
+                let units = Array(s.utf16)
+                writeLenMarker(kind: 0x60, count: units.count, into: &out)
+                for u in units {
+                    var be = u.bigEndian
+                    withUnsafeBytes(of: &be) { out.append(contentsOf: $0) }
+                }
             case .uid(let v):
                 out.append(0x80)
                 out.append(v)
+            case .raw(let bytes):
+                out.append(contentsOf: bytes)
             case .array(let items):
                 writeLenMarker(kind: 0xA0, count: items.count, into: &out)
                 for ref in items { writeRef(ref, into: &out) }

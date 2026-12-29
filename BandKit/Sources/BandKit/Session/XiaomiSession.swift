@@ -1,11 +1,11 @@
 import Foundation
 import Security
 
-/// Gestisce il ciclo di vita della sessione sul canale BLE V2 Xiaomi Vela:
-/// coda serializzata prioritaria -> sessione L1 -> auth mutua -> comandi System / Watchface / MASS.
+/// Manages the lifecycle of the Xiaomi Vela BLE V2 session:
+/// prioritized serialized queue -> L1 session -> mutual auth -> System / Watchface / MASS commands.
 ///
-/// Regola di sicurezza: la Auth Key e le chiavi di sessione non vengono mai salvate su disco
-/// ne' scritte nei log. Nessun comando firmware/OTA e' presente intenzionalmente.
+/// Security invariant: Auth Keys and session keys stay strictly in memory or the iOS Keychain
+/// and are never written to disk or logs. No firmware/OTA commands exist intentionally.
 @MainActor
 public final class XiaomiSession {
     public typealias LogHandler = (SanitizedLogEntry) -> Void
@@ -25,7 +25,7 @@ public final class XiaomiSession {
         var timeoutTask: Task<Void, Never>?
     }
 
-    private struct QueuedDataWrite {
+    struct QueuedDataWrite {
         let frame: Data
         let completion: CheckedContinuation<Void, Error>?
     }
@@ -36,26 +36,24 @@ public final class XiaomiSession {
     private let randomProvider: RandomProvider
     private let onLog: LogHandler?
 
-    private var parser = L1StreamParser()
-    private var inFlight: [InFlightFrame] = []
-    private var windowWaiters: [CheckedContinuation<Void, Error>] = []
-    private var drainWaiters: [CheckedContinuation<Void, Error>] = []
-    private var drainTimeoutTask: Task<Void, Never>?
-    private var nextTxSeq: UInt8 = 0
-    private var expectedRxSeq: UInt8?
+    var parser = L1StreamParser()
+    var inFlight: [InFlightFrame] = []
+    var windowWaiters: [CheckedContinuation<Void, Error>] = []
+    var drainWaiters: [CheckedContinuation<Void, Error>] = []
+    var drainTimeoutTask: Task<Void, Never>?
+    var nextTxSeq: UInt8 = 0
+    var expectedRxSeq: UInt8?
     var effectiveWindow = 4
     var negotiatedMPS: Int = Int(XiaomiConstants.l1DefaultMPS)
     var negotiatedSendTimeoutMs: UInt16?
     var activePatienceOverride: TimeInterval?
-    private var lastNakSeq: UInt8?
-    private var lastNakTime: Date?
-    private var retransmitTask: Task<Void, Never>?
+    var lastNakSeq: UInt8?
+    var lastNakTime: Date?
+    var retransmitTask: Task<Void, Never>?
 
-    // Coda di scrittura serializzata con priorita' ai frame di controllo (ACK/NAK/L1Start),
-    // analoga a `Outbound` in AstroBox-NG-Module-Core/src/device/xiaomi/sar/mod.rs.
-    private var controlWriteQueue: [Data] = []
-    private var dataWriteQueue: [QueuedDataWrite] = []
-    private var isDrainingWrites = false
+    var controlWriteQueue: [Data] = []
+    var dataWriteQueue: [QueuedDataWrite] = []
+    var isDrainingWrites = false
 
     var sessionKeys: SessionKeys?
     var encryptionInitialized = false
@@ -77,6 +75,7 @@ public final class XiaomiSession {
     var massPrepareWaiter: PendingWaiter<WearPacketEnvelope>?
 
     var onMassPartAcked: ((Int) -> Void)?
+    var highestSentMassPart = 0
 
     public var phase: SessionPhase = .idle
     public internal(set) var lastDeviceInfo: DeviceInfo?
@@ -106,6 +105,7 @@ public final class XiaomiSession {
 
     deinit {
         retransmitTask?.cancel()
+        drainTimeoutTask?.cancel()
     }
 
     public func start(
@@ -141,11 +141,11 @@ public final class XiaomiSession {
             lastDeviceInfo = info
             lastBattery = battery
             phase = .authenticated
-            log("Fase 1 completata: info e batteria lette con successo")
+            log("Phase 1 completed: device info and battery read successfully")
             return (info, battery)
         } catch {
             phase = .failed(error.localizedDescription)
-            log("Errore sessione: \(error.localizedDescription)")
+            log("Session error: \(error.localizedDescription)")
             resetStateOnly()
             throw error
         }
@@ -176,7 +176,7 @@ public final class XiaomiSession {
     public func reset() {
         resetStateOnly()
         phase = .idle
-        log("Sessione reimpostata")
+        log("Session reset")
     }
 
     // MARK: - L1 Session & Authentication
@@ -192,19 +192,19 @@ public final class XiaomiSession {
             sendTimeoutMs: params.sendTimeoutMs
         )
         let frame = L1Frame(type: .sessionConfig, seq: 0, payload: config.encode()).encode()
-        log("Invio L1StartReq (txWin=\(params.txWin), timeoutMs=\(params.sendTimeoutMs))")
+        log("Sending L1StartReq (txWin=\(params.txWin), timeoutMs=\(params.sendTimeoutMs))")
 
         let perAttempt = max(0.3, min(4.0, patience))
         for attempt in 1...3 {
             do {
                 try await waitForL1Start(encodedFrame: frame, timeoutSeconds: perAttempt)
-                log("Sessione L1 aperta (win=\(effectiveWindow), mps=\(negotiatedMPS))")
+                log("L1 session opened (win=\(effectiveWindow), mps=\(negotiatedMPS))")
                 return
             } catch SessionError.timeout {
-                log("L1StartRsp non ricevuta (tentativo \(attempt)/3)")
+                log("L1StartRsp not received (attempt \(attempt)/3)")
             }
         }
-        throw SessionError.timeout("avvio sessione L1")
+        throw SessionError.timeout(BandKitL10n.string("L1 session start"))
     }
 
     private func waitForL1Start(encodedFrame: Data, timeoutSeconds: TimeInterval) async throws {
@@ -213,7 +213,7 @@ public final class XiaomiSession {
             let timeoutTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
                 guard !Task.isCancelled else { return }
-                self?.failSessionWaiterIfMatching(id: waiterID, error: SessionError.timeout("risposta L1StartRsp"))
+                self?.failSessionWaiterIfMatching(id: waiterID, error: SessionError.timeout(BandKitL10n.string("L1StartRsp response")))
             }
             sessionReadyWaiter = PendingWaiter(id: waiterID, continuation: continuation, timeoutTask: timeoutTask)
             enqueueControlFrame(encodedFrame)
@@ -227,26 +227,26 @@ public final class XiaomiSession {
     ) async throws {
         let appRandom = randomProvider(16)
         guard appRandom.count == 16 else {
-            throw SessionError.protocolError("generazione nonce casuale fallita")
+            throw SessionError.protocolError(BandKitL10n.string("random nonce generation failed"))
         }
 
         let verifyPayload = WearMessages.buildAuthAppVerify(
             appRandom: appRandom,
             appDeviceID: appDeviceID
         )
-        log("Auth step 1: invio AUTH_VERIFY (type=1, id=26)")
+        log("Auth step 1: sending AUTH_VERIFY (type=1, id=26)")
         let verifyReply = try await sendAndAwaitPacket(
             l2Data: L2Packet.encodePlain(channel: .pb, payload: verifyPayload),
-            step: "risposta AUTH_VERIFY",
+            step: BandKitL10n.string("AUTH_VERIFY response"),
             assign: { self.authVerifyWaiter = $0 }
         )
 
         guard let accountData1 = verifyReply.account else {
-            throw SessionError.authRejected("risposta AUTH_VERIFY priva di payload account")
+            throw SessionError.authRejected(BandKitL10n.string("AUTH_VERIFY response missing account payload"))
         }
         let (deviceRandom, deviceSign) = try parseVerifySafely(accountData: accountData1)
         guard deviceRandom.count == 16, deviceSign.count == 32 else {
-            throw SessionError.authRejected("dimensioni nonce/firma non valide")
+            throw SessionError.authRejected(BandKitL10n.string("invalid nonce or signature length"))
         }
 
         let keys = try XiaomiCrypto.deriveSessionKeys(
@@ -261,7 +261,7 @@ public final class XiaomiSession {
         guard XiaomiCrypto.constantTimeEqual(expectedDeviceSign, deviceSign) else {
             throw SessionError.wrongAuthKey
         }
-        log("Auth step 1: firma del Band verificata")
+        log("Auth step 1: band signature verified")
 
         var appSignMsg = Data(capacity: 32)
         appSignMsg.append(appRandom)
@@ -284,20 +284,20 @@ public final class XiaomiSession {
             appSign: appSign,
             encryptedCompanionDevice: encryptedCompanion
         )
-        log("Auth step 2: invio AUTH_CONFIRM (type=1, id=27, companion=\(companionType.displayName))")
+        log("Auth step 2: sending AUTH_CONFIRM (type=1, id=27, companion=\(companionType.displayName))")
         let confirmReply = try await sendAndAwaitPacket(
             l2Data: L2Packet.encodePlain(channel: .pb, payload: confirmPayload),
-            step: "risposta AUTH_CONFIRM",
+            step: BandKitL10n.string("AUTH_CONFIRM response"),
             assign: { self.authConfirmWaiter = $0 }
         )
 
         if let topErr = confirmReply.errorCode, topErr != 0 {
             sessionKeys = nil
-            throw SessionError.authRejected("errore top-level \(topErr)")
+            throw SessionError.authRejected(BandKitL10n.format("top-level error %d", Int(topErr)))
         }
         guard let accountData2 = confirmReply.account else {
             sessionKeys = nil
-            throw SessionError.authRejected("risposta AUTH_CONFIRM priva di payload account")
+            throw SessionError.authRejected(BandKitL10n.string("AUTH_CONFIRM response missing account payload"))
         }
         let accepted = try parseConfirmSafely(accountData: accountData2)
         guard accepted else {
@@ -306,7 +306,7 @@ public final class XiaomiSession {
         }
 
         encryptionInitialized = true
-        log("Autenticazione completata; comandi successivi cifrati con AES-128-CTR")
+        log("Authentication completed; subsequent commands encrypted with AES-128-CTR")
     }
 
     private func fetchDeviceInfo() async throws -> DeviceInfo {
@@ -315,17 +315,17 @@ public final class XiaomiSession {
         }
         let plain = WearMessages.buildGetDeviceInfo()
         let l2 = try L2Packet.encodeEncrypted(channel: .pb, payload: plain, key: keys.encKey)
-        log("Richiesta info dispositivo (type=2, id=2)")
+        log("Requesting device info (type=2, id=2)")
         let reply = try await sendAndAwaitPacket(
             l2Data: l2,
-            step: "info dispositivo",
+            step: BandKitL10n.string("device info"),
             assign: { self.deviceInfoWaiter = $0 }
         )
         guard let systemData = reply.system else {
-            throw SessionError.protocolError("risposta GET_DEVICE_INFO senza payload system")
+            throw SessionError.protocolError(BandKitL10n.string("GET_DEVICE_INFO response missing system payload"))
         }
         let info = try WearMessages.parseDeviceInfo(systemData: systemData)
-        log("Info lette: modello=\(info.model), firmware=\(info.firmwareVersion)")
+        log("Device info read: model=\(info.model), firmware=\(info.firmwareVersion)")
         return info
     }
 
@@ -335,295 +335,18 @@ public final class XiaomiSession {
         }
         let plain = WearMessages.buildGetDeviceStatus()
         let l2 = try L2Packet.encodeEncrypted(channel: .pb, payload: plain, key: keys.encKey)
-        log("Richiesta stato batteria (type=2, id=1)")
+        log("Requesting battery status (type=2, id=1)")
         let reply = try await sendAndAwaitPacket(
             l2Data: l2,
-            step: "stato batteria",
+            step: BandKitL10n.string("battery status"),
             assign: { self.deviceStatusWaiter = $0 }
         )
         guard let systemData = reply.system else {
-            throw SessionError.protocolError("risposta GET_DEVICE_STATUS senza payload system")
+            throw SessionError.protocolError(BandKitL10n.string("GET_DEVICE_STATUS response missing system payload"))
         }
         let battery = try WearMessages.parseDeviceStatus(systemData: systemData)
-        log("Batteria letta: \(battery.capacity)% (\(battery.chargeStatus.displayName))")
+        log("Battery read: \(battery.capacity)%")
         return battery
-    }
-
-    // MARK: - Incoming Frame Handling
-
-    public func handleIncomingBLEData(_ data: Data) {
-        let frames = parser.append(data)
-        for frame in frames {
-            handleFrame(frame)
-        }
-    }
-
-    private func handleFrame(_ frame: L1Frame) {
-        switch frame.type {
-        case .ack:
-            confirmUpTo(seq: frame.seq)
-        case .nak:
-            handleNak(expectedSeq: frame.seq)
-        case .sessionConfig:
-            handleSessionConfig(frame.payload)
-        case .data:
-            handleDataFrame(frame)
-        }
-    }
-
-    private func handleSessionConfig(_ payload: Data) {
-        guard let config = L1SessionConfig.decode(payload) else {
-            log("L1 session config non decodificabile")
-            return
-        }
-        if let mps = config.maxPacketSize, mps > 0 {
-            negotiatedMPS = Int(mps)
-        }
-        if let bandWin = config.txWin, bandWin > 0 {
-            let localCap = SarLinkParams.ble(maxWriteLength: transport.maxWriteLength).txWin
-            effectiveWindow = max(1, min(Int(bandWin), localCap))
-        }
-        if let sendTimeoutMs = config.sendTimeoutMs, sendTimeoutMs > 0 {
-            negotiatedSendTimeoutMs = sendTimeoutMs
-        }
-        log("Ricevuto L1 session config opcode=\(config.opcode), timeoutMs=\(config.sendTimeoutMs.map(String.init) ?? "none")")
-        if config.opcode == L1SessionConfig.opcodeStartResponse {
-            resolveSessionWaiter(with: .success(()))
-        }
-    }
-
-    private func handleDataFrame(_ frame: L1Frame) {
-        if expectedRxSeq == nil {
-            expectedRxSeq = frame.seq
-        }
-        guard let expect = expectedRxSeq else { return }
-        let ahead = frame.seq &- expect
-
-        if ahead == 0 {
-            expectedRxSeq = expect &+ 1
-            enqueueControlFrame(L1Frame(type: .ack, seq: frame.seq).encode())
-            decodeAndRouteL2(frame.payload)
-        } else if ahead < 128 {
-            log("Frame L1 fuori sequenza: ricevuto=\(frame.seq), atteso=\(expect) -> invio NAK")
-            enqueueControlFrame(L1Frame(type: .nak, seq: expect).encode())
-        } else {
-            enqueueControlFrame(L1Frame(type: .ack, seq: expect &- 1).encode())
-        }
-    }
-
-    private func decodeAndRouteL2(_ rawL2: Data) {
-        do {
-            let l2 = try L2Packet.decode(rawL2, decryptKey: sessionKeys?.decKey)
-            guard l2.channel == .pb else {
-                log("Pacchetto L2 su canale non gestito: \(l2.channel.rawValue)")
-                return
-            }
-            let envelope = try WearMessages.parseWearPacket(l2.payload)
-            log("RX WearPacket type=\(envelope.type) id=\(envelope.id) op=\(l2.opcode.rawValue)")
-            routeWearPacket(envelope)
-        } catch {
-            log("Impossibile decodificare pacchetto L2/PB: \(error)")
-        }
-    }
-
-    private func routeWearPacket(_ envelope: WearPacketEnvelope) {
-        switch (envelope.type, envelope.id) {
-        case (WearPacketType.account.rawValue, AccountCommandID.authVerify.rawValue):
-            resolveWaiter(&authVerifyWaiter, with: .success(envelope))
-        case (WearPacketType.account.rawValue, AccountCommandID.authConfirm.rawValue):
-            resolveWaiter(&authConfirmWaiter, with: .success(envelope))
-        case (WearPacketType.system.rawValue, SystemCommandID.getDeviceInfo.rawValue):
-            resolveWaiter(&deviceInfoWaiter, with: .success(envelope))
-        case (WearPacketType.system.rawValue, SystemCommandID.getDeviceStatus.rawValue):
-            resolveWaiter(&deviceStatusWaiter, with: .success(envelope))
-        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.getInstalledList.rawValue):
-            resolveWaiter(&watchfaceListWaiter, with: .success(envelope))
-        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.setWatchFace.rawValue):
-            resolveWaiter(&watchfaceSetWaiter, with: .success(envelope))
-        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.removeWatchFace.rawValue):
-            resolveWaiter(&watchfaceRemoveWaiter, with: .success(envelope))
-        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.prepareInstall.rawValue):
-            resolveWaiter(&watchfacePrepareWaiter, with: .success(envelope))
-        case (WearPacketType.watchFace.rawValue, WatchFaceCommandID.reportInstallResult.rawValue):
-            if watchfaceInstallResultWaiter != nil {
-                resolveWaiter(&watchfaceInstallResultWaiter, with: .success(envelope))
-            } else if isAwaitingInstallResult {
-                bufferedInstallResult = envelope
-            }
-        case (WearPacketType.mass.rawValue, MassCommandID.prepare.rawValue):
-            resolveWaiter(&massPrepareWaiter, with: .success(envelope))
-        default:
-            break
-        }
-    }
-
-    // MARK: - Outgoing Window, Serial Queue & Retransmission
-
-    func sendAndAwaitPacket(
-        l2Data: Data,
-        step: String,
-        timeoutSeconds: TimeInterval? = nil,
-        assign: (PendingWaiter<WearPacketEnvelope>) -> Void
-    ) async throws -> WearPacketEnvelope {
-        let waiterID = UUID()
-        let timeout = timeoutSeconds ?? max(1.0, patience * 2.0)
-        return try await withCheckedThrowingContinuation { continuation in
-            let timeoutTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-                guard !Task.isCancelled else { return }
-                self?.failPacketWaiterIfMatching(id: waiterID, error: SessionError.timeout(step))
-            }
-            assign(PendingWaiter(id: waiterID, continuation: continuation, timeoutTask: timeoutTask))
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                do {
-                    try await self.sendDataFrame(l2Data: l2Data, partNumber: nil)
-                } catch {
-                    self.failPacketWaiterIfMatching(id: waiterID, error: error)
-                }
-            }
-        }
-    }
-
-    func sendDataFrame(l2Data: Data, partNumber: Int?) async throws {
-        while inFlight.count >= effectiveWindow {
-            try await withCheckedThrowingContinuation { continuation in
-                windowWaiters.append(continuation)
-            }
-        }
-        let seq = nextTxSeq
-        nextTxSeq = nextTxSeq &+ 1
-        let encoded = L1Frame(type: .data, seq: seq, payload: l2Data).encode()
-        inFlight.append(
-            InFlightFrame(seq: seq, encoded: encoded, sentAt: Date(), retries: 0, partNumber: partNumber)
-        )
-        try await enqueueDataFrameAndAwaitWrite(encoded)
-    }
-
-    func waitForInFlightDrain(timeoutSeconds: TimeInterval) async throws {
-        if inFlight.isEmpty { return }
-        drainTimeoutTask?.cancel()
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            drainWaiters.append(continuation)
-            drainTimeoutTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
-                guard !Task.isCancelled, let self, !self.inFlight.isEmpty else { return }
-                self.failDrainWaiters(with: SessionError.timeout("conferma ACK finali trasferimento"))
-            }
-        }
-    }
-
-    private func enqueueControlFrame(_ encoded: Data) {
-        controlWriteQueue.append(encoded)
-        kickWriteDrain()
-    }
-
-    private func enqueueDataFrameAndAwaitWrite(_ encoded: Data) async throws {
-        try await withCheckedThrowingContinuation { continuation in
-            dataWriteQueue.append(QueuedDataWrite(frame: encoded, completion: continuation))
-            kickWriteDrain()
-        }
-    }
-
-    private func kickWriteDrain() {
-        guard !isDrainingWrites else { return }
-        isDrainingWrites = true
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            defer { self.isDrainingWrites = false }
-            while !self.controlWriteQueue.isEmpty || !self.dataWriteQueue.isEmpty {
-                if !self.controlWriteQueue.isEmpty {
-                    let frame = self.controlWriteQueue.removeFirst()
-                    try? await self.writeRawFrame(frame)
-                    continue
-                }
-                let item = self.dataWriteQueue.removeFirst()
-                do {
-                    try await self.writeRawFrame(item.frame)
-                    item.completion?.resume()
-                } catch {
-                    item.completion?.resume(throwing: error)
-                }
-            }
-        }
-    }
-
-    private func confirmUpTo(seq: UInt8) {
-        var removedAny = false
-        while let first = inFlight.first, (seq &- first.seq) < 128 {
-            inFlight.removeFirst()
-            removedAny = true
-            if let part = first.partNumber {
-                onMassPartAcked?(part)
-            }
-        }
-        if removedAny {
-            if !inFlight.isEmpty {
-                inFlight[0].sentAt = Date()
-                inFlight[0].retries = 0
-            } else {
-                resumeDrainWaiters()
-            }
-            resumeWindowWaitersIfAvailable()
-        }
-    }
-
-    private func handleNak(expectedSeq: UInt8) {
-        confirmUpTo(seq: expectedSeq &- 1)
-        guard !inFlight.isEmpty else { return }
-        let now = Date()
-        if lastNakSeq == expectedSeq,
-           let lastNakTime,
-           now.timeIntervalSince(lastNakTime) < (effectivePatience / 4.0) {
-            return
-        }
-        lastNakSeq = expectedSeq
-        lastNakTime = now
-        log("Ricevuto NAK (atteso=\(expectedSeq)): ritrasmissione di \(inFlight.count) frame")
-        retransmitInFlight()
-    }
-
-    private func startRetransmitLoop() {
-        retransmitTask?.cancel()
-        retransmitTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 150_000_000)
-                guard !Task.isCancelled else { break }
-                self?.checkRetransmissions()
-            }
-        }
-    }
-
-    private func checkRetransmissions() {
-        guard !inFlight.isEmpty else { return }
-        let elapsed = Date().timeIntervalSince(inFlight[0].sentAt)
-        guard elapsed >= effectivePatience else { return }
-
-        if inFlight[0].retries >= maxRetries {
-            let err = SessionError.timeout("conferma ACK per frame \(inFlight[0].seq)")
-            phase = .failed(err.localizedDescription)
-            failAllWaiters(with: err)
-            resetStateOnly()
-            return
-        }
-
-        inFlight[0].retries += 1
-        inFlight[0].sentAt = Date()
-        log("Timeout ACK frame \(inFlight[0].seq): ritrasmissione \(inFlight[0].retries)/\(maxRetries)")
-        retransmitInFlight()
-    }
-
-    private func retransmitInFlight() {
-        for frame in inFlight {
-            dataWriteQueue.append(QueuedDataWrite(frame: frame.encoded, completion: nil))
-        }
-        kickWriteDrain()
-    }
-
-    private func writeRawFrame(_ frame: Data) async throws {
-        let chunkSize = max(20, transport.maxWriteLength)
-        let chunks = Self.splitIntoChunks(frame, size: chunkSize)
-        try await transport.sendBLEChunks(chunks)
     }
 
     // MARK: - Helpers
@@ -632,7 +355,7 @@ public final class XiaomiSession {
         do {
             return try WearMessages.parseAuthDeviceVerify(accountData: accountData)
         } catch WearMessageError.accountError(let code) {
-            throw SessionError.authRejected("codice account \(code)")
+            throw SessionError.authRejected(BandKitL10n.format("account error %llu", code))
         }
     }
 
@@ -640,137 +363,16 @@ public final class XiaomiSession {
         do {
             return try WearMessages.parseAuthDeviceConfirm(accountData: accountData)
         } catch WearMessageError.accountError(let code) {
-            throw SessionError.authRejected("codice account \(code)")
+            throw SessionError.authRejected(BandKitL10n.format("account error %llu", code))
         }
-    }
-
-    private func resolveSessionWaiter(with result: Result<Void, Error>) {
-        guard let waiter = sessionReadyWaiter else { return }
-        sessionReadyWaiter = nil
-        waiter.timeoutTask?.cancel()
-        waiter.continuation.resume(with: result)
-    }
-
-    private func failSessionWaiterIfMatching(id: UUID, error: Error) {
-        guard sessionReadyWaiter?.id == id else { return }
-        resolveSessionWaiter(with: .failure(error))
-    }
-
-    func resolveWaiter<T>(
-        _ slot: inout PendingWaiter<T>?,
-        with result: Result<T, Error>
-    ) {
-        guard let waiter = slot else { return }
-        slot = nil
-        waiter.timeoutTask?.cancel()
-        waiter.continuation.resume(with: result)
-    }
-
-    func failPacketWaiterIfMatching(id: UUID, error: Error) {
-        if authVerifyWaiter?.id == id {
-            resolveWaiter(&authVerifyWaiter, with: .failure(error))
-        } else if authConfirmWaiter?.id == id {
-            resolveWaiter(&authConfirmWaiter, with: .failure(error))
-        } else if deviceInfoWaiter?.id == id {
-            resolveWaiter(&deviceInfoWaiter, with: .failure(error))
-        } else if deviceStatusWaiter?.id == id {
-            resolveWaiter(&deviceStatusWaiter, with: .failure(error))
-        } else if watchfaceListWaiter?.id == id {
-            resolveWaiter(&watchfaceListWaiter, with: .failure(error))
-        } else if watchfaceSetWaiter?.id == id {
-            resolveWaiter(&watchfaceSetWaiter, with: .failure(error))
-        } else if watchfaceRemoveWaiter?.id == id {
-            resolveWaiter(&watchfaceRemoveWaiter, with: .failure(error))
-        } else if watchfacePrepareWaiter?.id == id {
-            resolveWaiter(&watchfacePrepareWaiter, with: .failure(error))
-        } else if watchfaceInstallResultWaiter?.id == id {
-            resolveWaiter(&watchfaceInstallResultWaiter, with: .failure(error))
-        } else if massPrepareWaiter?.id == id {
-            resolveWaiter(&massPrepareWaiter, with: .failure(error))
-        }
-    }
-
-    private func resumeWindowWaitersIfAvailable() {
-        while inFlight.count < effectiveWindow, !windowWaiters.isEmpty {
-            windowWaiters.removeFirst().resume()
-        }
-    }
-
-    private func resumeDrainWaiters() {
-        drainTimeoutTask?.cancel()
-        drainTimeoutTask = nil
-        while !drainWaiters.isEmpty {
-            drainWaiters.removeFirst().resume()
-        }
-    }
-
-    private func failDrainWaiters(with error: Error) {
-        drainTimeoutTask?.cancel()
-        drainTimeoutTask = nil
-        while !drainWaiters.isEmpty {
-            drainWaiters.removeFirst().resume(throwing: error)
-        }
-    }
-
-    private func failAllWaiters(with error: Error) {
-        resolveSessionWaiter(with: .failure(error))
-        resolveWaiter(&authVerifyWaiter, with: .failure(error))
-        resolveWaiter(&authConfirmWaiter, with: .failure(error))
-        resolveWaiter(&deviceInfoWaiter, with: .failure(error))
-        resolveWaiter(&deviceStatusWaiter, with: .failure(error))
-        resolveWaiter(&watchfaceListWaiter, with: .failure(error))
-        resolveWaiter(&watchfaceSetWaiter, with: .failure(error))
-        resolveWaiter(&watchfaceRemoveWaiter, with: .failure(error))
-        resolveWaiter(&watchfacePrepareWaiter, with: .failure(error))
-        resolveWaiter(&watchfaceInstallResultWaiter, with: .failure(error))
-        resolveWaiter(&massPrepareWaiter, with: .failure(error))
-        while !windowWaiters.isEmpty {
-            windowWaiters.removeFirst().resume(throwing: error)
-        }
-        failDrainWaiters(with: error)
-        while !dataWriteQueue.isEmpty {
-            dataWriteQueue.removeFirst().completion?.resume(throwing: error)
-        }
-    }
-
-    private func resetStateOnly() {
-        retransmitTask?.cancel()
-        retransmitTask = nil
-        onMassPartAcked = nil
-        isAwaitingInstallResult = false
-        bufferedInstallResult = nil
-        failAllWaiters(with: SessionError.disconnected)
-        parser.reset()
-        controlWriteQueue.removeAll()
-        inFlight.removeAll()
-        nextTxSeq = 0
-        expectedRxSeq = nil
-        lastNakSeq = nil
-        lastNakTime = nil
-        negotiatedSendTimeoutMs = nil
-        activePatienceOverride = nil
-        sessionKeys = nil
-        encryptionInitialized = false
     }
 
     func log(_ message: String) {
         onLog?(SanitizedLogEntry(message: message))
     }
 
-    private static func splitIntoChunks(_ data: Data, size: Int) -> [Data] {
-        guard data.count > size else { return [data] }
-        let bytes = Array(data)
-        var chunks: [Data] = []
-        var offset = 0
-        while offset < bytes.count {
-            let end = min(offset + size, bytes.count)
-            chunks.append(Data(bytes[offset..<end]))
-            offset = end
-        }
-        return chunks
-    }
-
-    public static func secureRandomBytes(count: Int) -> Data {
+    public nonisolated static func secureRandomBytes(count: Int) -> Data {
+        guard count > 0 else { return Data() }
         var bytes = [UInt8](repeating: 0, count: count)
         let status = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
         if status == errSecSuccess {

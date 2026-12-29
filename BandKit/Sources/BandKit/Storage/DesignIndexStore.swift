@@ -21,22 +21,14 @@ public enum DesignLibraryError: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .corruptedIndex(let backupFilename, let detail):
-            return String(
-                format: Bundle.module.localizedString(
-                    forKey: "Could not read your saved designs (%@). To avoid losing them, nothing was overwritten and a backup copy was saved as %@.",
-                    value: "Could not read your saved designs (%@). To avoid losing them, nothing was overwritten and a backup copy was saved as %@.",
-                    table: nil
-                ),
+            return BandKitL10n.format(
+                "Could not read your saved designs (%@). To avoid losing them, nothing was overwritten and a backup copy was saved as %@.",
                 detail,
                 backupFilename
             )
         case .unreadableIndex(let detail):
-            return String(
-                format: Bundle.module.localizedString(
-                    forKey: "Could not access the saved designs index (%@). No existing data was overwritten.",
-                    value: "Could not access the saved designs index (%@). No existing data was overwritten.",
-                    table: nil
-                ),
+            return BandKitL10n.format(
+                "Could not access the saved designs index (%@). No existing data was overwritten.",
                 detail
             )
         }
@@ -52,7 +44,11 @@ public struct DesignIndexStore: Sendable {
 
     public init(directoryURL: URL, indexFilename: String = "designs.json") {
         self.directoryURL = directoryURL
-        self.indexFilename = indexFilename
+        let valid = !indexFilename.isEmpty
+            && !indexFilename.contains("/")
+            && !indexFilename.contains("\\")
+            && !indexFilename.contains("..")
+        self.indexFilename = valid ? indexFilename : "designs.json"
     }
 
     public var indexURL: URL {
@@ -84,11 +80,13 @@ public struct DesignIndexStore: Sendable {
         do {
             return try decoder.decode([SavedWatchfaceDesign].self, from: data)
         } catch {
-            let backupName = preserveBackupIfPossible(existingURL: indexURL) ?? indexFilename
-            throw DesignLibraryError.corruptedIndex(
-                backupFilename: backupName,
-                detail: error.localizedDescription
-            )
+            if let backupName = preserveBackupIfPossible(existingURL: indexURL, rawData: data) {
+                throw DesignLibraryError.corruptedIndex(
+                    backupFilename: backupName,
+                    detail: error.localizedDescription
+                )
+            }
+            throw DesignLibraryError.unreadableIndex(detail: error.localizedDescription)
         }
     }
 
@@ -145,8 +143,19 @@ public struct DesignIndexStore: Sendable {
         try writeProtected(data, to: indexURL)
     }
 
-    private func preserveBackupIfPossible(existingURL: URL) -> String? {
+    private func preserveBackupIfPossible(existingURL: URL, rawData: Data? = nil) -> String? {
         let fm = FileManager.default
+        if let rawData,
+           let existing = try? fm.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil) {
+            let priorBackups = existing
+                .filter { $0.lastPathComponent.hasPrefix("designs.backup-") && $0.pathExtension == "json" }
+                .sorted { $0.lastPathComponent > $1.lastPathComponent }
+            if let latest = priorBackups.first,
+               let latestData = try? Data(contentsOf: latest),
+               latestData == rawData {
+                return latest.lastPathComponent
+            }
+        }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmmss"

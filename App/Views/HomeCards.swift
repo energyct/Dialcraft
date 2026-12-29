@@ -4,6 +4,7 @@ import UIKit
 
 /// Card principale della Home con stato live del Band, batteria, CTA contestuale e miniatura del quadrante.
 struct HomeHeroCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let deviceName: String
     let isAuthenticated: Bool
     let isBluetoothConnected: Bool
@@ -17,75 +18,25 @@ struct HomeHeroCard: View {
     let onPrimaryAction: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("DIALCRAFT · BAND 11")
-                        .font(.caption2.weight(.bold))
-                        .foregroundColor(.cyan.opacity(0.9))
-                        .tracking(1.0)
-                    Text(deviceName)
-                        .font(.title3.weight(.bold))
-                        .foregroundColor(.white)
-                        .lineLimit(2)
-                }
-
-                StatusPill(
-                    text: isAuthenticated ? "CONNECTED" : (isBluetoothConnected ? "LINKED" : "READY"),
-                    color: isAuthenticated ? .green : (isBluetoothConnected ? .cyan : .mint),
-                    icon: isAuthenticated ? "checkmark.circle.fill" : (isBluetoothConnected ? "dot.radiowaves.left.and.right" : "sparkles")
-                )
-
-                if let battery {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Image(systemName: battery.chargeStatus == .charging ? "battery.100.bolt" : "battery.75")
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(battery.capacity < 20 ? .red : .mint)
-                            Text("\(battery.capacity)% · \(battery.chargeStatus.displayName)")
-                                .font(.caption.monospaced().weight(.semibold))
-                                .foregroundColor(.white.opacity(0.92))
-                        }
-                        ProgressView(value: Double(battery.capacity), total: 100.0)
-                            .tint(battery.capacity < 20 ? .red : .mint)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 16) {
+                    heroDetails
+                    HStack {
+                        Spacer()
+                        BandBezelPreview(image: previewImage, showSafeAreaGuide: false, scale: 0.34)
+                        Spacer()
                     }
-                } else {
-                    Text(hasSavedAuthKey ? LocalizedStringKey(sessionStatus) : LocalizedStringKey("Set up your Auth Key to get started"))
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.72))
-                        .lineLimit(2)
                 }
-
-                if let info = deviceInfo {
-                    Text("\(info.model) · FW \(info.firmwareVersion)")
-                        .font(.caption2.monospaced())
-                        .foregroundColor(.white.opacity(0.65))
+            } else {
+                HStack(spacing: 14) {
+                    heroDetails
+                    Spacer(minLength: 4)
+                    BandBezelPreview(image: previewImage, showSafeAreaGuide: false, scale: 0.28)
                 }
-
-                Button(action: onPrimaryAction) {
-                    Label(LocalizedStringKey(ctaTitle), systemImage: ctaIcon)
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(
-                            Capsule().fill(
-                                LinearGradient(
-                                    colors: [.cyan, Color(red: 0.16, green: 0.72, blue: 0.65)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                        )
-                        .foregroundColor(.black)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 2)
             }
-
-            Spacer(minLength: 4)
-
-            BandBezelPreview(image: previewImage, showSafeAreaGuide: false, scale: 0.28)
         }
+        .environment(\.colorScheme, .dark)
         .padding(18)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -105,6 +56,87 @@ struct HomeHeroCard: View {
                 .stroke(Color.cyan.opacity(0.22), lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(0.22), radius: 14, y: 6)
+    }
+
+    private var heroDetails: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("DIALCRAFT · BAND 11")
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(.cyan.opacity(0.9))
+                    .tracking(1.0)
+                Text(verbatim: deviceName)
+                    .font(.title3.weight(.bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+            }
+
+            StatusPill(
+                text: isAuthenticated ? "CONNECTED" : (isBluetoothConnected ? "LINKED" : "READY"),
+                color: isAuthenticated ? .green : (isBluetoothConnected ? .cyan : .mint),
+                icon: isAuthenticated ? "checkmark.circle.fill" : (isBluetoothConnected ? "dot.radiowaves.left.and.right" : "sparkles")
+            )
+
+            if let battery {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Image(systemName: batteryIcon(level: battery.capacity, status: battery.chargeStatus))
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(battery.capacity < 20 ? .red : .mint)
+                            .accessibilityHidden(true)
+                        Text("\(battery.capacity)% · \(battery.chargeStatus.displayName)")
+                            .font(.caption.monospaced().weight(.semibold))
+                            .foregroundColor(.white.opacity(0.92))
+                    }
+                    ProgressView(value: Double(battery.capacity), total: 100.0)
+                        .tint(battery.capacity < 20 ? .red : .mint)
+                        .accessibilityLabel("Battery level")
+                        .accessibilityValue("\(battery.capacity)%")
+                }
+            } else {
+                Text(hasSavedAuthKey ? LocalizedStringKey(sessionStatus) : LocalizedStringKey("Set up your Auth Key to get started"))
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.72))
+                    .lineLimit(2)
+            }
+
+            if let info = deviceInfo {
+                Text(verbatim: "\(info.model) · FW \(info.firmwareVersion)")
+                    .font(.caption2.monospaced())
+                    .foregroundColor(.white.opacity(0.65))
+            }
+
+            Button(action: onPrimaryAction) {
+                Label(LocalizedStringKey(ctaTitle), systemImage: ctaIcon)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .frame(minHeight: 44)
+                    .background(
+                        Capsule().fill(
+                            LinearGradient(
+                                colors: [.cyan, Color(red: 0.16, green: 0.72, blue: 0.65)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                    )
+                    .foregroundColor(.black)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+        }
+    }
+
+    private func batteryIcon(level: Int, status: ChargeStatus) -> String {
+        if status == .charging { return "battery.100.bolt" }
+        switch level {
+        case 76...100: return "battery.100"
+        case 51...75: return "battery.75"
+        case 26...50: return "battery.50"
+        default: return "battery.25"
+        }
     }
 }
 
@@ -128,10 +160,11 @@ struct HomeQuickActionTile: View {
                         Image(systemName: icon)
                             .font(.body.weight(.semibold))
                             .foregroundColor(tint)
+                            .accessibilityHidden(true)
                     }
                     Spacer()
                     if let badgeText {
-                        StatusPill(text: badgeText, color: tint)
+                        StatusPill(text: badgeText, color: tint, verbatim: true)
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
@@ -146,7 +179,7 @@ struct HomeQuickActionTile: View {
                 }
             }
             .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(Color(.secondarySystemGroupedBackground))
@@ -157,6 +190,7 @@ struct HomeQuickActionTile: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -190,6 +224,7 @@ struct HomeSavedDesignCard: View {
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .stroke(Color.white.opacity(0.18), lineWidth: 1)
                     )
+                    .accessibilityHidden(true)
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -198,26 +233,35 @@ struct HomeSavedDesignCard: View {
                     .foregroundColor(.primary)
                     .lineLimit(1)
                 HStack(spacing: 4) {
-                    StatusPill(text: saved.design.timeLayout.displayName, color: .cyan)
+                    StatusPill(text: saved.design.timeLayout.displayName, color: SemanticTone.cyan.color)
                     if saved.design.showSeconds {
-                        StatusPill(text: "SEC", color: .mint)
+                        StatusPill(text: "SEC", color: SemanticTone.mint.color)
                     }
                     if saved.design.enableAOD {
-                        StatusPill(text: "AOD", color: .indigo)
+                        StatusPill(text: "AOD", color: SemanticTone.indigo.color)
                     }
                 }
             }
 
             HStack(spacing: 6) {
-                Button("Edit", action: onEdit)
-                    .font(.caption.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .buttonStyle(.bordered)
-                Button("Install", action: onInstall)
-                    .font(.caption.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!canInstall || isBusy)
+                Button(action: onEdit) {
+                    Text("Edit")
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+                .accessibilityLabel("Edit \(saved.design.title)")
+
+                Button(action: onInstall) {
+                    Text("Install")
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .frame(minHeight: 44)
+                .disabled(!canInstall || isBusy)
+                .accessibilityLabel("Install \(saved.design.title) on band")
             }
         }
         .padding(12)
@@ -251,7 +295,7 @@ struct HomeBinInstallerCard: View {
                 Label("Install .bin / .face file", systemImage: "arrow.down.doc.fill")
                     .font(.headline)
                 Spacer()
-                StatusPill(text: "5A A5 34 12", color: .blue)
+                StatusPill(text: "5A A5 34 12", color: SemanticTone.blue.color, verbatim: true)
             }
 
             if let info = selectedInfo {
@@ -265,14 +309,16 @@ struct HomeBinInstallerCard: View {
                             .foregroundColor(.secondary)
                     }
                     HStack(spacing: 6) {
-                        StatusPill(text: "ID \(info.id)", color: .indigo)
-                        StatusPill(text: String(format: "%.1f KB", Double(info.fileSize) / 1024.0), color: .cyan)
-                        StatusPill(text: "MD5 \(info.md5.prefix(4).map { String(format: "%02x", $0) }.joined())…", color: .secondary)
+                        StatusPill(text: "ID \(info.id)", color: SemanticTone.indigo.color, verbatim: true)
+                        StatusPill(text: String(format: "%.1f KB", Double(info.fileSize) / 1024.0), color: SemanticTone.cyan.color, verbatim: true)
+                        StatusPill(text: "MD5 \(info.md5.prefix(4).map { String(format: "%02x", $0) }.joined())…", color: SemanticTone.secondary.color, verbatim: true)
                     }
 
                     if let progress = uploadProgress {
                         VStack(alignment: .leading, spacing: 4) {
                             ProgressView(value: Double(progress.percent), total: 100.0)
+                                .accessibilityLabel("Upload progress")
+                                .accessibilityValue("\(progress.percent)%")
                             HStack {
                                 Text(sessionStatus)
                                 Spacer()
@@ -338,13 +384,15 @@ struct HomeStatPill: View {
     let label: LocalizedStringKey
     let icon: String
     let color: Color
+    var accessibilityValue: Text? = nil
 
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(color)
-            Text(value)
+                .accessibilityHidden(true)
+            Text(verbatim: value)
                 .font(.headline.monospacedDigit())
                 .foregroundColor(.primary)
                 .lineLimit(1)
@@ -364,5 +412,8 @@ struct HomeStatPill: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(accessibilityValue ?? Text(verbatim: value))
     }
 }

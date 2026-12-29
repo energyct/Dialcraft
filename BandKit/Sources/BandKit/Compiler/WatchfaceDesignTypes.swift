@@ -193,12 +193,12 @@ public enum WatchfaceDateFormat: String, CaseIterable, Identifiable, Codable, Se
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
-        case .weekdayDayMonthName: return "MER 25 DIC"
-        case .weekdayDayMonthNum: return "MER 25/12"
+        case .weekdayDayMonthName: return BandKitL10n.string("WED 25 DEC")
+        case .weekdayDayMonthNum: return BandKitL10n.string("WED 25/12")
         case .dayMonthNum: return "25/12"
-        case .dayMonthName: return "25 DIC"
+        case .dayMonthName: return BandKitL10n.string("25 DEC")
         case .fullNumeric: return "25.12.2026"
-        case .weekdayOnly: return "MER"
+        case .weekdayOnly: return BandKitL10n.string("WED")
         }
     }
 }

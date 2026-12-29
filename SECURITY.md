@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 1.2.x   | Yes       |
-| < 1.2.0 | No        |
+| 1.4.x   | Yes       |
+| < 1.4.0 | No        |
 
 ## Security & Privacy Architecture
 
@@ -15,7 +15,12 @@ Dialcraft is engineered to minimize attack surface and keep all personal data st
 - **100% offline**: Zero third-party servers, zero cloud accounts, zero analytics, zero ads, and zero external Swift packages.
 - **No firmware or OTA commands**: `MassDataType` intentionally includes only `watchface = 16`. Firmware flashing and OTA commands are omitted by design.
 - **Metadata-stripped local photos**: Background images saved inside the local design library are resized to `212×520` and re-encoded as JPEG without EXIF/GPS metadata, with `isExcludedFromBackup = true` and iOS file protection enabled.
-- **Sanitized diagnostics**: The copyable diagnostic report intentionally omits your Auth Key and device serial number.
+- **Hardened Mi Fitness import**: `MiFitnessManifestReader` rejects symlinks (`SQLITE_OPEN_NOFOLLOW`), enforces file-size limits, applies `FileProtectionType.complete` to its isolated `0700` temp directory, caps SQLite blob length at 8 MB, and always deletes the temp copy in `defer`. `MiFitnessRegisterListParser` implements a bounds-checked, cycle-safe pure-Swift `bplist00` / `NSKeyedArchiver` reader (zero `NSKeyedUnarchiver`).
+- **Sanitized diagnostics**: The copyable diagnostic report omits your Auth Key, device serial number, and connected device name, and `SanitizedLogEntry` mechanically scrubs any 32+ character hexadecimal token.
+- **Known protocol limitations (Xiaomi Vela BLE V2)**:
+  - Post-auth `AES-128-CTR` packets reuse the session encryption key as the fixed CTR IV (inherited from the Xiaomi Vela V2 protocol implemented in `Gadgetbridge`), and the Band enforces per-packet plaintext/encrypted opcode framing (`l2.opcode == .writeEnc` required for post-auth `.pb` messages).
+  - Unencrypted MASS bulk data frames (`data_type = 16`) carry compiled watchface assets only (no personal credentials or sensitive data); the Band validates container magic and checksums.
+  - Because `AuthKey` must remain usable while the app is open, Keychain protection is `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
 
 ## Reporting a Vulnerability
 

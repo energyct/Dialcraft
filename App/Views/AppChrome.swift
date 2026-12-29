@@ -22,20 +22,69 @@ enum Haptics {
     }
 }
 
-/// Etichetta compatta in stile iOS per stato, metadati e tag.
+/// Adaptive semantic palette providing >= 4.5:1 foreground contrast in Light Mode.
+enum SemanticTone {
+    case green, orange, red, cyan, mint, blue, indigo, secondary
+
+    var color: Color {
+        switch self {
+        case .green: return Self.dynamic(light: (0x15, 0x80, 0x3D), dark: .systemGreen)
+        case .orange: return Self.dynamic(light: (0xB4, 0x53, 0x09), dark: .systemOrange)
+        case .red: return Self.dynamic(light: (0xB9, 0x1C, 0x1C), dark: .systemRed)
+        case .cyan: return Self.dynamic(light: (0x0E, 0x74, 0x90), dark: .systemCyan)
+        case .mint: return Self.dynamic(light: (0x0F, 0x76, 0x6E), dark: .systemMint)
+        case .blue: return Self.dynamic(light: (0x1D, 0x4E, 0xD8), dark: .systemBlue)
+        case .indigo: return Self.dynamic(light: (0x43, 0x38, 0xCA), dark: .systemIndigo)
+        case .secondary: return Color(uiColor: .secondaryLabel)
+        }
+    }
+
+    private static func dynamic(light: (UInt8, UInt8, UInt8), dark: UIColor) -> Color {
+        Color(uiColor: UIColor { traits in
+            if traits.userInterfaceStyle == .dark {
+                return dark
+            }
+            return UIColor(
+                red: CGFloat(light.0) / 255.0,
+                green: CGFloat(light.1) / 255.0,
+                blue: CGFloat(light.2) / 255.0,
+                alpha: 1.0
+            )
+        })
+    }
+}
+
+/// Posts polite VoiceOver announcements for async actions and validation updates.
+@MainActor
+enum VoiceOverAnnouncer {
+    static func announce(_ message: String) {
+        guard !message.isEmpty else { return }
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+}
+
+/// Compact iOS-style pill label for state, metadata, and tags.
 struct StatusPill: View {
     let text: String
     let color: Color
     var icon: String? = nil
+    var verbatim: Bool = false
 
     var body: some View {
         HStack(spacing: 4) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.caption2.weight(.bold))
+                    .accessibilityHidden(true)
             }
-            Text(LocalizedStringKey(text))
-                .font(.caption2.weight(.bold))
+            Group {
+                if verbatim {
+                    Text(verbatim: text)
+                } else {
+                    Text(LocalizedStringKey(text))
+                }
+            }
+            .font(.caption2.weight(.bold))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
@@ -100,6 +149,8 @@ struct BandBezelPreview: View {
         }
         .scaleEffect(scale)
         .frame(width: (width + 18) * scale, height: (height + 18) * scale)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isImage)
         .accessibilityLabel("Xiaomi Smart Band 11 watchface preview")
     }
 }
@@ -123,6 +174,7 @@ struct PresetThumbnailCard: View {
                             .stroke(isSelected ? Color.accentColor : Color.secondary.opacity(0.35), lineWidth: isSelected ? 2.5 : 1)
                     )
                     .shadow(color: isSelected ? Color.accentColor.opacity(0.35) : .clear, radius: 6, y: 2)
+                    .accessibilityHidden(true)
 
                 Text(preset.title)
                     .font(.caption2.weight(isSelected ? .semibold : .regular))
@@ -132,12 +184,16 @@ struct PresetThumbnailCard: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
+            .frame(minWidth: 44, minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(isSelected ? Color.accentColor.opacity(0.10) : Color.clear)
             )
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: preset.title))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -154,6 +210,7 @@ struct MetricSlotBadge: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(slot.kind == .none ? .secondary : slot.color.swiftUIColor)
                     .frame(width: 22)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(slot.kind.displayName)
                         .font(.caption.weight(.semibold))
@@ -168,6 +225,7 @@ struct MetricSlotBadge: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
+            .frame(minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(isSelected ? Color.accentColor.opacity(0.14) : Color(.secondarySystemGroupedBackground))
@@ -178,6 +236,20 @@ struct MetricSlotBadge: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Slot \(slot.id + 1), \(slot.kind.displayName)")
+        .accessibilityValue(slotValueText)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var slotValueText: Text {
+        if slot.kind == .none {
+            return Text("Empty")
+        }
+        if slot.kind.supportsProgressGraphic {
+            return Text(LocalizedStringKey(slot.style.displayName))
+        }
+        return Text("Icon")
     }
 
     private func iconName(for kind: WatchfaceMetricKind) -> String {
@@ -208,6 +280,7 @@ struct EmptyStateBlock: View {
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundColor(.secondary)
+                .accessibilityHidden(true)
             Text(title)
                 .font(.subheadline.weight(.semibold))
             Text(message)
@@ -224,12 +297,13 @@ struct EmptyStateBlock: View {
 struct ToastBanner: View {
     let message: String
     var icon: String = "checkmark.circle.fill"
-    var color: Color = .green
+    var color: Color = SemanticTone.green.color
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
                 .foregroundColor(color)
+                .accessibilityHidden(true)
             Text(message)
                 .font(.caption.weight(.medium))
                 .lineLimit(2)
@@ -240,5 +314,6 @@ struct ToastBanner: View {
         .overlay(Capsule().stroke(Color.primary.opacity(0.08), lineWidth: 1))
         .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         .padding(.horizontal, 16)
+        .accessibilityElement(children: .combine)
     }
 }

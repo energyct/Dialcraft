@@ -40,17 +40,22 @@ struct EditorColorControl: View {
                     .font(.caption2.monospaced())
                     .foregroundColor(.secondary)
                 ColorPicker(
-                    "",
                     selection: Binding(
                         get: { selected.swiftUIColor },
                         set: { onSelect(WatchfaceRGBColor.from($0)) }
                     ),
                     supportsOpacity: false
-                )
+                ) {
+                    Text(title)
+                }
                 .labelsHidden()
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel(Text(title))
+                .accessibilityValue(selected.hexString)
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
+                HStack(spacing: 4) {
                     ForEach(swatches, id: \.hexString) { color in
                         Button {
                             Haptics.selection()
@@ -62,12 +67,16 @@ struct EditorColorControl: View {
                                 .overlay(
                                     Circle()
                                         .stroke(
-                                            selected == color ? Color.accentColor : Color.secondary.opacity(0.35),
+                                            selected == color ? Color.accentColor : Color.primary.opacity(0.28),
                                             lineWidth: selected == color ? 3 : 1
                                         )
                                 )
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: color.hexString))
+                        .accessibilityAddTraits(selected == color ? .isSelected : [])
                     }
                 }
                 .padding(.vertical, 2)
@@ -103,6 +112,8 @@ struct EditorIntSlider: View {
                 in: Double(range.lowerBound)...Double(range.upperBound),
                 step: 1
             )
+            .accessibilityLabel(Text(label))
+            .accessibilityValue("\(value) \(unit)")
         }
     }
 }
@@ -139,6 +150,8 @@ struct EditorBackgroundSection: View {
                         Text(String(format: "%.2fx", design.photoZoom)).font(.caption.monospaced()).foregroundColor(.secondary)
                     }
                     Slider(value: Binding(get: { design.photoZoom }, set: { design = design.updating(photoZoom: $0) }), in: 1.0...2.5)
+                        .accessibilityLabel("Zoom")
+                        .accessibilityValue(String(format: "%.2fx", design.photoZoom))
                 }
                 EditorIntSlider(label: "Vertical offset", value: design.photoOffsetY, range: -120...120, unit: "px") {
                     design = design.updating(photoOffsetY: $0)
@@ -150,6 +163,8 @@ struct EditorBackgroundSection: View {
                         Text("\(Int(design.photoBlur))").font(.caption.monospaced()).foregroundColor(.secondary)
                     }
                     Slider(value: Binding(get: { design.photoBlur }, set: { design = design.updating(photoBlur: $0) }), in: 0...12)
+                        .accessibilityLabel("Blur")
+                        .accessibilityValue("\(Int(design.photoBlur))")
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
@@ -158,6 +173,8 @@ struct EditorBackgroundSection: View {
                         Text("\(Int(design.dimOpacity * 100))%").font(.caption.monospaced()).foregroundColor(.secondary)
                     }
                     Slider(value: Binding(get: { design.dimOpacity }, set: { design = design.updating(dimOpacity: $0) }), in: 0...0.8)
+                        .accessibilityLabel("Dimming")
+                        .accessibilityValue("\(Int(design.dimOpacity * 100))%")
                 }
             } else {
                 if design.backgroundMode == .gradient {
@@ -316,12 +333,32 @@ struct EditorWidgetsSection: View {
     var body: some View {
         Section("Layout & Slots") {
             HStack(spacing: 8) {
-                Button("2×2 Grid") { Haptics.light(); design = design.applyGrid2x2Layout() }
-                    .buttonStyle(.bordered)
-                Button("Centered") { Haptics.light(); design = design.applyCenteredLayout() }
-                    .buttonStyle(.bordered)
-                Button("Compact") { Haptics.light(); design = design.applyCompactBottomLayout() }
-                    .buttonStyle(.bordered)
+                Button {
+                    Haptics.light()
+                    design = design.applyGrid2x2Layout()
+                } label: {
+                    Text("2×2 Grid").frame(minHeight: 30)
+                }
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+
+                Button {
+                    Haptics.light()
+                    design = design.applyCenteredLayout()
+                } label: {
+                    Text("Centered").frame(minHeight: 30)
+                }
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
+
+                Button {
+                    Haptics.light()
+                    design = design.applyCompactBottomLayout()
+                } label: {
+                    Text("Compact").frame(minHeight: 30)
+                }
+                .buttonStyle(.bordered)
+                .frame(minHeight: 44)
             }
             .font(.caption)
 
@@ -386,7 +423,15 @@ extension WatchfaceRGBColor {
     static func from(_ color: Color) -> WatchfaceRGBColor {
         let ui = UIColor(color)
         var r: CGFloat = 1, g: CGFloat = 1, b: CGFloat = 1, a: CGFloat = 1
-        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        if !ui.getRed(&r, green: &g, blue: &b, alpha: &a),
+           let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+           let converted = ui.cgColor.converted(to: srgb, intent: .defaultIntent, options: nil),
+           let comps = converted.components,
+           comps.count >= 3 {
+            r = comps[0]
+            g = comps[1]
+            b = comps[2]
+        }
         return WatchfaceRGBColor(
             red: UInt8(min(255, max(0, Int(round(r * 255))))),
             green: UInt8(min(255, max(0, Int(round(g * 255))))),

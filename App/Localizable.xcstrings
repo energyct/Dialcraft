@@ -2,6 +2,23 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%lld of 32 hex characters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of 32 hex characters"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld di 32 caratteri esadecimali"
+          }
+        }
+      }
+    },
     ".bin file ready to share": {
       "extractionState": "manual",
       "localizations": {
@@ -291,6 +308,23 @@
         }
       }
     },
+    "Activate %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activate %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva %@"
+          }
+        }
+      }
+    },
     "Active watchface on band": {
       "extractionState": "manual",
       "localizations": {
@@ -529,6 +563,23 @@
         }
       }
     },
+    "Auth Key saved in Keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auth Key saved in Keychain."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auth Key salvata nel Portachiavi."
+          }
+        }
+      }
+    },
     "Auth Key saved in iOS Keychain.": {
       "extractionState": "manual",
       "localizations": {
@@ -682,6 +733,40 @@
         }
       }
     },
+    "Band connection status": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band connection status"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stato connessione Band"
+          }
+        }
+      }
+    },
+    "Band disconnected: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band disconnected: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band disconnesso: %@"
+          }
+        }
+      }
+    },
     "Battery": {
       "extractionState": "manual",
       "localizations": {
@@ -695,6 +780,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batteria"
+          }
+        }
+      }
+    },
+    "Battery level": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery level"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Livello batteria"
           }
         }
       }
@@ -865,6 +967,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annulla"
+          }
+        }
+      }
+    },
+    "Capsule border guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capsule border guide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guida bordo capsula"
           }
         }
       }
@@ -1107,6 +1226,23 @@
         }
       }
     },
+    "Configure Auth Key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure Auth Key"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura Auth Key"
+          }
+        }
+      }
+    },
     "Configure Slot %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -1158,6 +1294,23 @@
         }
       }
     },
+    "Connect & Authenticate %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect & Authenticate %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connetti e autentica %@"
+          }
+        }
+      }
+    },
     "Connect Band": {
       "extractionState": "manual",
       "localizations": {
@@ -1205,6 +1358,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connetti via BLE"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connesso"
           }
         }
       }
@@ -1736,6 +1906,23 @@
         }
       }
     },
+    "Disconnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnected"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnesso"
+          }
+        }
+      }
+    },
     "Disconnected.": {
       "extractionState": "manual",
       "localizations": {
@@ -1817,6 +2004,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifica"
+          }
+        }
+      }
+    },
+    "Edit %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica %@"
           }
         }
       }
@@ -1906,6 +2110,23 @@
         }
       }
     },
+    "Failed to save Auth Key in Keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to save Auth Key in Keychain."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile salvare la Auth Key nel Portachiavi."
+          }
+        }
+      }
+    },
     "Featured presets": {
       "extractionState": "manual",
       "localizations": {
@@ -1919,6 +2140,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modelli in evidenza"
+          }
+        }
+      }
+    },
+    "File selection failed: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File selection failed: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selezione file non riuscita: %@"
           }
         }
       }
@@ -2021,6 +2259,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Formato"
+          }
+        }
+      }
+    },
+    "Found %lld devices to choose from.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %lld devices to choose from."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trovati %lld dispositivi tra cui scegliere."
           }
         }
       }
@@ -2144,6 +2399,23 @@
         }
       }
     },
+    "Hidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascosta"
+          }
+        }
+      }
+    },
     "Home": {
       "extractionState": "manual",
       "localizations": {
@@ -2195,19 +2467,19 @@
         }
       }
     },
-    "ID: %@ · v%@": {
+    "ID: %@ · v%llu": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID: %@ · v%@"
+            "value": "ID: %@ · v%llu"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID: %@ · v%@"
+            "value": "ID: %@ · v%llu"
           }
         }
       }
@@ -2361,6 +2633,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installa"
+          }
+        }
+      }
+    },
+    "Install %@ on band": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install %@ on band"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installa %@ sul Band"
           }
         }
       }
@@ -2633,6 +2922,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Licenze e note"
+          }
+        }
+      }
+    },
+    "Linked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collegato"
           }
         }
       }
@@ -2994,6 +3300,23 @@
         }
       }
     },
+    "Not connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non connesso"
+          }
+        }
+      }
+    },
     "Notes & Trademarks": {
       "extractionState": "manual",
       "localizations": {
@@ -3028,19 +3351,19 @@
         }
       }
     },
-    "On iOS, two apps cannot share the band's BLE connection. Swipe Mi Fitness away from the app switcher, then tap Connect in My Band.": {
+    "Open Auth Key guide": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On iOS, two apps cannot share the band's BLE connection. Swipe Mi Fitness away from the app switcher, then tap Connect in My Band."
+            "value": "Open Auth Key guide"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su iOS due app non possono condividere la connessione BLE del Band. Chiudi Mi Fitness dal selettore app, poi tocca Connetti in Il mio Band."
+            "value": "Apri la guida Auth Key"
           }
         }
       }
@@ -3334,6 +3657,23 @@
         }
       }
     },
+    "Refresh battery and device info": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh battery and device info"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiorna batteria e info dispositivo"
+          }
+        }
+      }
+    },
     "Refresh list": {
       "extractionState": "manual",
       "localizations": {
@@ -3364,6 +3704,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rimuovi"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi %@"
           }
         }
       }
@@ -3449,6 +3806,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "SEC"
+          }
+        }
+      }
+    },
+    "SYSTEM": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SYSTEM"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SISTEMA"
           }
         }
       }
@@ -3742,6 +4116,23 @@
         }
       }
     },
+    "Selected file exceeds the 16 MB limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected file exceeds the 16 MB limit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file selezionato supera il limite di 16 MB."
+          }
+        }
+      }
+    },
     "Sending...": {
       "extractionState": "manual",
       "localizations": {
@@ -3844,6 +4235,23 @@
         }
       }
     },
+    "Share generated .bin file": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share generated .bin file"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi file .bin generato"
+          }
+        }
+      }
+    },
     "Show AM / PM": {
       "extractionState": "manual",
       "localizations": {
@@ -3929,6 +4337,23 @@
         }
       }
     },
+    "Shown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visibile"
+          }
+        }
+      }
+    },
     "Size": {
       "extractionState": "manual",
       "localizations": {
@@ -3959,6 +4384,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salta"
+          }
+        }
+      }
+    },
+    "Slot %lld, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %lld, %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %lld, %@"
           }
         }
       }
@@ -4065,19 +4507,19 @@
         }
       }
     },
-    "Tap \"Import from Mi Fitness\" in Settings": {
+    "Tap \"Import from Mi Fitness (no password)\" in Settings": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap \"Import from Mi Fitness\" in Settings"
+            "value": "Tap \"Import from Mi Fitness (no password)\" in Settings"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca \"Importa da Mi Fitness\" in Impostazioni"
+            "value": "Tocca \"Importa da Mi Fitness (senza password)\" in Impostazioni"
           }
         }
       }
@@ -4265,6 +4707,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossibile caricare la foto selezionata."
+          }
+        }
+      }
+    },
+    "Unable to save this design.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to save this design."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile salvare questo design."
+          }
+        }
+      }
+    },
+    "Upload progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload progress"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzamento caricamento"
           }
         }
       }
@@ -4622,6 +5098,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anteprima quadrante Xiaomi Smart Band 11"
+          }
+        }
+      }
+    },
+    "Xiaomi Smart Band 11 · 212×520 px (R=106 OLED)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi Smart Band 11 · 212×520 px (R=106 OLED)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi Smart Band 11 · 212×520 px (R=106 OLED)"
           }
         }
       }

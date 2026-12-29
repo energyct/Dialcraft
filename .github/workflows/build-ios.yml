@@ -38,15 +38,49 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Validate String Catalogs, plists, AppIcon, and security invariants
         run: |
           python3 - <<'PY'
           import json, pathlib, plistlib, re, struct
 
+          def strip_swift_comments(src: str) -> str:
+              out = []
+              i, n = 0, len(src)
+              while i < n:
+                  if src[i] == '"':
+                      out.append(src[i])
+                      i += 1
+                      while i < n:
+                          ch = src[i]
+                          out.append(ch)
+                          if ch == "\\" and i + 1 < n:
+                              out.append(src[i + 1])
+                              i += 2
+                              continue
+                          i += 1
+                          if ch == '"':
+                              break
+                  elif src.startswith("//", i):
+                      while i < n and src[i] != "\n":
+                          i += 1
+                  elif src.startswith("/*", i):
+                      i += 2
+                      while i < n and not src.startswith("*/", i):
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                      i += 2
+                  else:
+                      out.append(src[i])
+                      i += 1
+              return "".join(out)
+
           root = pathlib.Path(".")
-          fmt_re = re.compile(r"%(?:\d+\$)?[0-9.]*[d@f]|%lld")
+          fmt_re = re.compile(r"%(?:\d+\$)?[0-9.]*(?:d|@|f|lld|llu)")
           for xc in sorted(root.rglob("*.xcstrings")):
               data = json.loads(xc.read_text(encoding="utf-8"))
               assert data.get("sourceLanguage") == "en" and data.get("version") == "1.0", xc
@@ -70,7 +104,7 @@ jobs:
           print(f"OK AppIcon.png: {w}x{h} RGB no-alpha")
 
           for sf in list(pathlib.Path("App").rglob("*.swift")) + list(pathlib.Path("BandKit").rglob("*.swift")):
-              code = "\n".join(line.split("//")[0] for line in sf.read_text(encoding="utf-8").splitlines())
+              code = strip_swift_comments(sf.read_text(encoding="utf-8"))
               assert "UserDefaults" not in code, f"UserDefaults in {sf}"
               assert "NSKeyedUnarchiver" not in code, f"NSKeyedUnarchiver in {sf}"
               assert "kSecAttrAccessGroup" not in code, f"kSecAttrAccessGroup in {sf}"
@@ -82,7 +116,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Verify AppIcon is 1024x1024 RGB without alpha
         run: |
@@ -92,7 +128,7 @@ jobs:
           test "$(sips -g hasAlpha App/Assets.xcassets/AppIcon.appiconset/AppIcon.png | awk '/hasAlpha/ {print $2}')" = "no"
 
       - name: Run BandKit unit tests
-        run: swift test --package-path BandKit
+        run: swift test --package-path BandKit --enable-code-coverage
 
       - name: Install XcodeGen
         run: brew install xcodegen

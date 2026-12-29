@@ -13,10 +13,11 @@ struct SettingsView: View {
     @State private var importedDevices: [MiFitnessDeviceRecord] = []
     @State private var showImportedPicker = false
     @State private var importFeedback: (isError: Bool, message: String)?
+    @State private var isImportingMiFitness = false
 
     private var appVersion: String {
-        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.0"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "8"
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.4.1"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "9"
         return "\(short) (\(build))"
     }
 
@@ -66,12 +67,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showImportedPicker) {
             MiFitnessDevicePickerSheet(devices: importedDevices) { record in
-                Haptics.success()
-                viewModel.saveImportedAuthKey(record)
-                importFeedback = (
-                    isError: false,
-                    message: String(format: String(localized: "Auth Key imported for %@ and saved in iOS Keychain."), record.name)
-                )
+                commitImportedDevice(record)
                 importedDevices = []
                 showImportedPicker = false
             }
@@ -105,13 +101,14 @@ struct SettingsView: View {
                         .font(.system(size: 8, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
                 }
+                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Dialcraft")
                         .font(.headline)
                     Text("Watchfaces for Band 11 · v\(appVersion)")
                         .font(.caption.monospaced())
                         .foregroundColor(.secondary)
-                    StatusPill(text: "100% LOCAL · OFFLINE", color: .green, icon: "lock.fill")
+                    StatusPill(text: "100% LOCAL · OFFLINE", color: SemanticTone.green.color, icon: "lock.fill")
                 }
             }
             .padding(.vertical, 4)
@@ -125,7 +122,7 @@ struct SettingsView: View {
                 Spacer()
                 StatusPill(
                     text: viewModel.hasSavedAuthKey ? "CONFIGURED" : "MISSING",
-                    color: viewModel.hasSavedAuthKey ? .green : .orange,
+                    color: viewModel.hasSavedAuthKey ? SemanticTone.green.color : SemanticTone.orange.color,
                     icon: viewModel.hasSavedAuthKey ? "checkmark.shield.fill" : "exclamationmark.shield"
                 )
             }
@@ -140,27 +137,35 @@ struct SettingsView: View {
                     switch validation {
                     case .success:
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
+                            .foregroundColor(SemanticTone.green.color)
+                            .accessibilityHidden(true)
                         Text("Valid 32-character Auth Key ready to save.")
-                            .foregroundColor(.green)
+                            .foregroundColor(SemanticTone.green.color)
                     case .failure(let err):
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.red)
+                            .foregroundColor(SemanticTone.red.color)
+                            .accessibilityHidden(true)
                         Text(err.localizedDescription)
-                            .foregroundColor(.red)
+                            .foregroundColor(SemanticTone.red.color)
                     }
                     Spacer(minLength: 4)
                     Text("\(count)/32")
                         .font(.caption2.monospaced().bold())
-                        .foregroundColor(count == 32 && isAuthKeyReady ? .green : .secondary)
+                        .foregroundColor(count == 32 && isAuthKeyReady ? SemanticTone.green.color : .secondary)
+                        .accessibilityLabel("\(count) of 32 hex characters")
                 }
                 .font(.caption)
             }
 
             HStack(spacing: 12) {
                 Button("Save in Keychain") {
-                    Haptics.success()
-                    viewModel.saveAuthKey()
+                    if viewModel.saveAuthKey() {
+                        Haptics.success()
+                        VoiceOverAnnouncer.announce(String(localized: "Auth Key saved in Keychain."))
+                    } else {
+                        Haptics.warning()
+                        VoiceOverAnnouncer.announce(viewModel.statusBanner ?? String(localized: "Failed to save Auth Key in Keychain."))
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!isAuthKeyReady)
@@ -177,16 +182,23 @@ struct SettingsView: View {
                 importFeedback = nil
                 showMiFitnessImporter = true
             } label: {
-                Label("Import from Mi Fitness (no password)", systemImage: "square.and.arrow.down.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
+                HStack(spacing: 8) {
+                    if isImportingMiFitness {
+                        ProgressView()
+                            .tint(.white)
+                    }
+                    Label("Import from Mi Fitness (no password)", systemImage: "square.and.arrow.down.fill")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .disabled(isImportingMiFitness)
 
             if let feedback = importFeedback {
                 Label(feedback.message, systemImage: feedback.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .font(.caption)
-                    .foregroundColor(feedback.isError ? .red : .green)
+                    .foregroundColor(feedback.isError ? SemanticTone.red.color : SemanticTone.green.color)
             }
 
             Button {
@@ -202,28 +214,45 @@ struct SettingsView: View {
         }
     }
 
+    private func commitImportedDevice(_ record: MiFitnessDeviceRecord) {
+        if viewModel.saveImportedAuthKey(record) {
+            Haptics.success()
+            let message = String(format: String(localized: "Auth Key imported for %@ and saved in iOS Keychain."), record.name)
+            importFeedback = (isError: false, message: message)
+            VoiceOverAnnouncer.announce(message)
+        } else {
+            Haptics.warning()
+            let message = viewModel.statusBanner ?? String(localized: "Failed to save Auth Key in Keychain.")
+            importFeedback = (isError: true, message: message)
+            VoiceOverAnnouncer.announce(message)
+        }
+    }
+
     private func handleMiFitnessImport(_ result: Result<[URL], Error>) {
         switch result {
         case .failure(let error):
             Haptics.warning()
             importFeedback = (isError: true, message: error.localizedDescription)
+            VoiceOverAnnouncer.announce(error.localizedDescription)
         case .success(let urls):
             guard let url = urls.first else { return }
-            switch viewModel.importDevicesFromMiFitness(url: url) {
-            case .failure(let error):
-                Haptics.warning()
-                importFeedback = (isError: true, message: error.localizedDescription)
-            case .success(let records):
-                if records.count == 1, let single = records.first {
-                    Haptics.success()
-                    viewModel.saveImportedAuthKey(single)
-                    importFeedback = (
-                        isError: false,
-                        message: String(format: String(localized: "Auth Key imported for %@ and saved in iOS Keychain."), single.name)
-                    )
-                } else {
-                    importedDevices = records
-                    showImportedPicker = true
+            isImportingMiFitness = true
+            Task { @MainActor in
+                let importResult = await viewModel.importDevicesFromMiFitness(url: url)
+                isImportingMiFitness = false
+                switch importResult {
+                case .failure(let error):
+                    Haptics.warning()
+                    importFeedback = (isError: true, message: error.localizedDescription)
+                    VoiceOverAnnouncer.announce(error.localizedDescription)
+                case .success(let records):
+                    if records.count == 1, let single = records.first {
+                        commitImportedDevice(single)
+                    } else {
+                        importedDevices = records
+                        showImportedPicker = true
+                        VoiceOverAnnouncer.announce(String(format: String(localized: "Found %lld devices to choose from."), Int64(records.count)))
+                    }
                 }
             }
         }
@@ -231,11 +260,11 @@ struct SettingsView: View {
 
     private var privacySection: some View {
         Section("Privacy & Security") {
-            guaranteeRow(icon: "wifi.slash", color: .green, text: "Zero external servers, zero cloud, zero accounts")
-            guaranteeRow(icon: "eye.slash", color: .green, text: "Zero analytics, tracking, or ads")
-            guaranteeRow(icon: "key.fill", color: .blue, text: "Auth Key stored only in encrypted iOS Keychain")
-            guaranteeRow(icon: "shield.lefthalf.filled", color: .blue, text: "No firmware or OTA commands included")
-            guaranteeRow(icon: "photo", color: .teal, text: "Saved photos resized to 212×520 without EXIF/GPS")
+            guaranteeRow(icon: "wifi.slash", color: SemanticTone.green.color, text: "Zero external servers, zero cloud, zero accounts")
+            guaranteeRow(icon: "eye.slash", color: SemanticTone.green.color, text: "Zero analytics, tracking, or ads")
+            guaranteeRow(icon: "key.fill", color: SemanticTone.blue.color, text: "Auth Key stored only in encrypted iOS Keychain")
+            guaranteeRow(icon: "shield.lefthalf.filled", color: SemanticTone.blue.color, text: "No firmware or OTA commands included")
+            guaranteeRow(icon: "photo", color: SemanticTone.mint.color, text: "Saved photos resized to 212×520 without EXIF/GPS")
         }
     }
 
@@ -250,7 +279,7 @@ struct SettingsView: View {
             if let warning = viewModel.libraryWarning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
-                    .foregroundColor(.orange)
+                    .foregroundColor(SemanticTone.orange.color)
             }
             if !viewModel.savedDesigns.isEmpty {
                 Button("Delete all local designs", role: .destructive) {
@@ -357,11 +386,16 @@ private struct LicensesSheet: View {
             HStack {
                 Text(name).font(.subheadline.weight(.semibold))
                 Spacer()
-                StatusPill(text: license, color: .blue)
+                StatusPill(text: license, color: SemanticTone.blue.color, verbatim: true)
             }
-            Text(url)
-                .font(.caption.monospaced())
-                .foregroundColor(.secondary)
+            if let destination = URL(string: "https://\(url)") {
+                Link(url, destination: destination)
+                    .font(.caption.monospaced())
+            } else {
+                Text(verbatim: url)
+                    .font(.caption.monospaced())
+                    .foregroundColor(.secondary)
+            }
         }
         .padding(.vertical, 2)
     }

@@ -7,6 +7,7 @@ struct EditorView: View {
     @ObservedObject var viewModel: BandViewModel
     let onRequestBandTab: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedCategory: EditorCategory = .clock
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var previewAOD = false
@@ -16,6 +17,7 @@ struct EditorView: View {
     @State private var lastCompileSummary: String?
     @State private var localError: String?
     @State private var toastText: String?
+    @State private var toastTask: Task<Void, Never>?
 
     private var design: WatchfaceDesign {
         get { viewModel.editorDesign }
@@ -36,13 +38,18 @@ struct EditorView: View {
             if let summary = lastCompileSummary {
                 Section("Last generated file") {
                     HStack {
-                        Image(systemName: "checkmark.seal.fill").foregroundColor(.green)
+                        Image(systemName: "checkmark.seal.fill")
+                            .foregroundColor(SemanticTone.green.color)
+                            .accessibilityHidden(true)
                         Text(summary).font(.caption.monospaced())
                         Spacer()
                         if let url = exportedURL {
                             ShareLink(item: url) {
                                 Image(systemName: "square.and.arrow.up")
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
+                            .accessibilityLabel("Share generated .bin file")
                         }
                     }
                 }
@@ -51,7 +58,7 @@ struct EditorView: View {
                 Section {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
-                        .foregroundColor(.red)
+                        .foregroundColor(SemanticTone.red.color)
                 }
             }
         }
@@ -72,11 +79,15 @@ struct EditorView: View {
             if let toastText {
                 ToastBanner(message: toastText)
                     .padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
         }
         .onChange(of: selectedPhotoItem) { newItem in
             loadPhoto(from: newItem)
+        }
+        .onDisappear {
+            toastTask?.cancel()
+            toastTask = nil
         }
         .sheet(isPresented: $showLibrarySheet) {
             SavedDesignsSheet(
@@ -112,11 +123,15 @@ struct EditorView: View {
                         Image(systemName: showSafeAreaGuide ? "square.dashed.inset.filled" : "square.dashed")
                             .font(.subheadline)
                             .foregroundColor(showSafeAreaGuide ? .yellow : .secondary)
-                            .padding(7)
-                            .background(Circle().fill(Color.secondary.opacity(0.14)))
+                            .padding(8)
+                            .background(Circle().fill(Color.secondary.opacity(0.18)))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Show or hide capsule border guide")
+                    .accessibilityLabel("Capsule border guide")
+                    .accessibilityValue(showSafeAreaGuide ? Text("Shown") : Text("Hidden"))
+                    .accessibilityAddTraits(showSafeAreaGuide ? .isSelected : [])
                 }
 
                 let img = WatchfaceRenderer.renderPreviewImage(
@@ -140,6 +155,7 @@ struct EditorView: View {
                     }
                 }
             }
+            .environment(\.colorScheme, .dark)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .listRowBackground(
@@ -190,24 +206,28 @@ struct EditorView: View {
                         let active = selectedCategory == cat
                         Button {
                             Haptics.selection()
-                            withAnimation(.easeInOut(duration: 0.18)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                                 selectedCategory = cat
                             }
                         } label: {
                             HStack(spacing: 5) {
                                 Image(systemName: cat.icon)
                                     .font(.caption.weight(.semibold))
+                                    .accessibilityHidden(true)
                                 Text(LocalizedStringKey(cat.rawValue))
                                     .font(.caption.weight(.semibold))
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
+                            .frame(minHeight: 44)
                             .background(
                                 Capsule().fill(active ? Color.accentColor : Color.secondary.opacity(0.14))
                             )
                             .foregroundColor(active ? .white : .primary)
+                            .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(active ? .isSelected : [])
                     }
                 }
                 .padding(.vertical, 2)
@@ -287,6 +307,8 @@ struct EditorView: View {
                             Text("\(Int(design.aodBrightness * 100))%").font(.caption.monospaced()).foregroundColor(.secondary)
                         }
                         Slider(value: Binding(get: { design.aodBrightness }, set: { design = design.updating(aodBrightness: $0) }), in: 0.35...0.85)
+                            .accessibilityLabel("AOD brightness")
+                            .accessibilityValue("\(Int(design.aodBrightness * 100))%")
                     }
                     Text("The AOD screen uses a pure black background and hides seconds to preserve battery life.")
                         .font(.caption2)
@@ -312,6 +334,8 @@ struct EditorView: View {
             if let progress = viewModel.uploadProgress {
                 VStack(alignment: .leading, spacing: 3) {
                     ProgressView(value: Double(progress.percent), total: 100.0)
+                        .accessibilityLabel("Upload progress")
+                        .accessibilityValue("\(progress.percent)%")
                     HStack {
                         Text(viewModel.sessionPhase.displayName)
                         Spacer()
@@ -326,12 +350,19 @@ struct EditorView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    Haptics.success()
-                    viewModel.saveDesignToLibrary(design: design, photo: selectedPhotoImage)
-                    showToast(String(localized: "Saved to local library"))
+                    if viewModel.saveDesignToLibrary(design: design, photo: selectedPhotoImage) {
+                        localError = nil
+                        Haptics.success()
+                        showToast(String(localized: "Saved to local library"))
+                    } else {
+                        let message = viewModel.libraryWarning ?? String(localized: "Unable to save this design.")
+                        localError = message
+                        Haptics.warning()
+                        VoiceOverAnnouncer.announce(message)
+                    }
                 } label: {
                     Image(systemName: "bookmark.fill")
-                        .frame(width: 24, height: 24)
+                        .frame(minWidth: 30, minHeight: 30)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel("Save to my designs")
@@ -340,7 +371,7 @@ struct EditorView: View {
                     exportBinary()
                 } label: {
                     Image(systemName: "square.and.arrow.up")
-                        .frame(width: 24, height: 24)
+                        .frame(minWidth: 30, minHeight: 30)
                 }
                 .buttonStyle(.bordered)
                 .disabled(viewModel.isBusy)
@@ -377,16 +408,28 @@ struct EditorView: View {
 
     private func loadPhoto(from item: PhotosPickerItem?) {
         guard let item else { return }
-        Task {
-            if let data = try? await item.loadTransferable(type: Data.self),
-               let image = UIImage(data: data) {
+        Task { @MainActor in
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self),
+                      let image = UIImage(data: data) else {
+                    guard selectedPhotoItem == item else { return }
+                    Haptics.warning()
+                    let message = String(localized: "Unable to load the selected photo.")
+                    localError = message
+                    VoiceOverAnnouncer.announce(message)
+                    return
+                }
+                guard selectedPhotoItem == item else { return }
                 selectedPhotoImage = image
                 design = design.updating(backgroundMode: .photo)
                 localError = nil
                 showToast(String(localized: "Photo loaded as background"))
-            } else {
+            } catch {
+                guard selectedPhotoItem == item else { return }
                 Haptics.warning()
-                localError = String(localized: "Unable to load the selected photo.")
+                let message = error.localizedDescription
+                localError = message
+                VoiceOverAnnouncer.announce(message)
             }
         }
     }
@@ -396,16 +439,16 @@ struct EditorView: View {
         do {
             let artifact = try WatchfaceRenderer.compile(design: design, photo: selectedPhotoImage)
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("band11_\(artifact.info.id).bin")
-            try artifact.data.write(to: url, options: .atomic)
+            try artifact.data.write(to: url, options: [.atomic, .completeFileProtection])
             exportedURL = url
-            let kb = Double(artifact.info.fileSize) / 1024.0
-            lastCompileSummary = String(format: "ID %@ · %.1f KB%@", artifact.info.id, kb, artifact.aodPreview != nil ? " · +AOD" : "")
+            lastCompileSummary = formatCompileSummary(artifact)
             viewModel.recordCompiledWatchface(artifact)
             Haptics.success()
             showToast(String(localized: ".bin file ready to share"))
         } catch {
             Haptics.warning()
             localError = error.localizedDescription
+            VoiceOverAnnouncer.announce(error.localizedDescription)
         }
     }
 
@@ -413,21 +456,31 @@ struct EditorView: View {
         localError = nil
         do {
             let artifact = try WatchfaceRenderer.compile(design: design, photo: selectedPhotoImage)
-            let kb = Double(artifact.info.fileSize) / 1024.0
-            lastCompileSummary = String(format: "ID %@ · %.1f KB%@", artifact.info.id, kb, artifact.aodPreview != nil ? " · +AOD" : "")
+            lastCompileSummary = formatCompileSummary(artifact)
             Haptics.light()
             viewModel.installCompiledWatchface(artifact)
         } catch {
             Haptics.warning()
             localError = error.localizedDescription
+            VoiceOverAnnouncer.announce(error.localizedDescription)
         }
     }
 
+    private func formatCompileSummary(_ artifact: CompiledWatchfaceArtifact) -> String {
+        let kb = Double(artifact.info.fileSize) / 1024.0
+        return String(format: "ID %@ · %.1f KB%@", artifact.info.id, kb, artifact.aodPreview != nil ? " · +AOD" : "")
+    }
+
     private func showToast(_ text: String) {
-        withAnimation { toastText = text }
-        Task {
+        toastTask?.cancel()
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            toastText = text
+        }
+        VoiceOverAnnouncer.announce(text)
+        toastTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 2_600_000_000)
-            withAnimation {
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                 if toastText == text { toastText = nil }
             }
         }
@@ -463,17 +516,18 @@ struct SavedDesignsSheet: View {
                                         RoundedRectangle(cornerRadius: 18, style: .continuous)
                                             .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
                                     )
+                                    .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(saved.design.title)
                                         .font(.headline)
                                         .foregroundColor(.primary)
                                     HStack(spacing: 6) {
-                                        StatusPill(text: saved.design.timeLayout.displayName, color: .cyan)
+                                        StatusPill(text: saved.design.timeLayout.displayName, color: SemanticTone.cyan.color)
                                         if saved.design.showSeconds {
-                                            StatusPill(text: "SEC", color: .mint)
+                                            StatusPill(text: "SEC", color: SemanticTone.mint.color)
                                         }
                                         if saved.design.enableAOD {
-                                            StatusPill(text: "AOD", color: .indigo)
+                                            StatusPill(text: "AOD", color: SemanticTone.indigo.color)
                                         }
                                     }
                                 }
